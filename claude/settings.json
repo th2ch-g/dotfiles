@@ -165,6 +165,7 @@
   },
   "advisorModel": "opus",
   "autoUpdatesChannel": "latest",
+  "tui": "fullscreen",
   "voice": {
     "enabled": true,
     "mode": "tap"
@@ -173,10 +174,10 @@
   "skipWorkflowUsageWarning": true,
   "theme": "dark",
   "verbose": false,
+  "switchModelsOnFlag": true,
   "autoContinueAtUsageLimit": true,
   "showTurnDuration": true,
   "remoteControlAtStartup": false,
   "useAutoModeDuringPlan": true,
-  "voiceEnabled": true,
-  "switchModelsOnFlag": true
+  "voiceEnabled": true
 }
