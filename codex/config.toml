@@ -48,7 +48,7 @@ status_line_use_colors = true
 notifications = true
 notification_condition = "unfocused"
 screen_reader_detection_done = true
-fullscreen_transcript = false
+fullscreen_transcript = true
 rendering.math = true
 
 
