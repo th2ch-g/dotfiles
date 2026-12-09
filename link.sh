@@ -375,6 +375,11 @@ if has_tool claude; then
 
         claude plugin marketplace add anthropics/claude-plugins-community
         claude plugin install eli5@claude-community
+
+        claude plugin marketplace add cursor/plugins
+        for p in pstack origin-apps; do
+            claude plugin install "$p@cursor-plugins"
+        done
         set -e
     fi
 fi
