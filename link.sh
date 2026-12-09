@@ -380,6 +380,10 @@ if has_tool claude; then
         for p in pstack origin-apps; do
             claude plugin install "$p@cursor-plugins"
         done
+
+        if command -v npx > /dev/null 2>&1; then
+            (cd "${HOME}" && DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills add google-deepmind/science-skills -g -a claude-code -s '*' -y)
+        fi
         set -e
     fi
 fi

@@ -180,7 +180,10 @@ Flags for package runners (`*/run.sh`):
   is installed, also registers user-scoped MCP entries (`deepwiki`, `codex`)
   via `claude mcp add` and installs the `claude-for-legal` /
   `knowledge-work-plugins` / `claude-community` / `cursor-plugins`
-  marketplace plugins.
+  marketplace plugins. When `npx` is available it also copies
+  `google-deepmind/science-skills` into `~/.claude/skills/` via
+  `npx skills add` (ignored by `claude/.gitignore`; update with
+  `npx skills update -g`).
 - `claude/plugins/cache/` contains vendored plugin cache data; treat it as
   external snapshot data unless the task explicitly targets plugin cache
   updates.
