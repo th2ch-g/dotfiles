@@ -179,7 +179,8 @@ Flags for package runners (`*/run.sh`):
 - `link.sh --claude` links `claude/` into `~/.claude` and, when `claude`
   is installed, also registers user-scoped MCP entries (`deepwiki`, `codex`)
   via `claude mcp add` and installs the `claude-for-legal` /
-  `knowledge-work-plugins` marketplace plugins.
+  `knowledge-work-plugins` / `claude-community` / `cursor-plugins`
+  marketplace plugins.
 - `claude/plugins/cache/` contains vendored plugin cache data; treat it as
   external snapshot data unless the task explicitly targets plugin cache
   updates.
