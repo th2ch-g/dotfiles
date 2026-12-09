@@ -97,7 +97,9 @@
     "cowork-plugin-management@knowledge-work-plugins": false,
     "bionemo-agent-toolkit@bionemo-agent-toolkit": false,
     "nvidia-kaggle@nvidia-kaggle": true,
-    "eli5@claude-community": true
+    "eli5@claude-community": true,
+    "pstack@cursor-plugins": true,
+    "origin-apps@cursor-plugins": true
   },
   "extraKnownMarketplaces": {
     "anthropic-agent-skills": {
@@ -152,6 +154,12 @@
       "source": {
         "source": "github",
         "repo": "anthropics/claude-plugins-community"
+      }
+    },
+    "cursor-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "cursor/plugins"
       }
     }
   },
