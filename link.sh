@@ -381,6 +381,11 @@ if has_tool claude; then
             claude plugin install "$p@cursor-plugins"
         done
 
+        claude plugin marketplace add google/skills
+
+        claude plugin marketplace add t-0hmura/reaction-draw
+        claude plugin install reaction-draw@t-0hmura
+
         if command -v npx > /dev/null 2>&1; then
             (cd "${HOME}" && DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 npx -y skills add google-deepmind/science-skills -g -a claude-code -s '*' -y)
         fi

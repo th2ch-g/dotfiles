@@ -99,7 +99,8 @@
     "nvidia-kaggle@nvidia-kaggle": true,
     "eli5@claude-community": true,
     "pstack@cursor-plugins": true,
-    "origin-apps@cursor-plugins": true
+    "origin-apps@cursor-plugins": true,
+    "reaction-draw@t-0hmura": true
   },
   "extraKnownMarketplaces": {
     "anthropic-agent-skills": {
@@ -160,6 +161,18 @@
       "source": {
         "source": "github",
         "repo": "cursor/plugins"
+      }
+    },
+    "google-plugins": {
+      "source": {
+        "source": "github",
+        "repo": "google/skills"
+      }
+    },
+    "t-0hmura": {
+      "source": {
+        "source": "github",
+        "repo": "t-0hmura/reaction-draw"
       }
     }
   },
