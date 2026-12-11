@@ -100,7 +100,10 @@
     "eli5@claude-community": true,
     "pstack@cursor-plugins": true,
     "origin-apps@cursor-plugins": true,
-    "reaction-draw@t-0hmura": true
+    "reaction-draw@t-0hmura": true,
+    "clinical-trial-protocol@life-sciences": true,
+    "scientific-problem-selection@life-sciences": true,
+    "binder-gauntlet@life-sciences": true
   },
   "extraKnownMarketplaces": {
     "anthropic-agent-skills": {
@@ -173,6 +176,12 @@
       "source": {
         "source": "github",
         "repo": "t-0hmura/reaction-draw"
+      }
+    },
+    "life-sciences": {
+      "source": {
+        "source": "github",
+        "repo": "anthropics/life-sciences"
       }
     }
   },
