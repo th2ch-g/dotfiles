@@ -4,6 +4,7 @@ description: >-
   Print a copy-paste-ready scp one-liner for downloading files used by the
   current task from the current SSH server. Use when the user invokes $scp
   with a file, artifact, or task reference.
+disable-model-invocation: true
 ---
 
 # SCP Download Command
