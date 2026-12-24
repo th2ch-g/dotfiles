@@ -193,7 +193,6 @@
       "effortLevel": "xhigh"
     }
   },
-  "advisorModel": "opus",
   "autoUpdatesChannel": "latest",
   "tui": "fullscreen",
   "voice": {
