@@ -66,10 +66,10 @@ create_link() {
     local dest=$2
     if $cp_flag; then
         if [ -d "$src" ]; then
-            # cp -r <dir> <existing-dir> would nest <dir> inside it on re-runs;
+            # cp -R <dir> <existing-dir> would nest <dir> inside it on re-runs;
             # copy the directory contents instead so re-runs merge in place.
             mkdir -p "$dest"
-            cp -r "$src/." "$dest/"
+            cp -R "$src/." "$dest/"
         else
             cp "$src" "$dest"
         fi
@@ -281,7 +281,7 @@ if has_tool codex; then
     # copy contents (not the directory) so a re-run merges into an existing
     # ~/.codex instead of nesting ~/.codex/codex inside it
     mkdir -p "${HOME}/.codex"
-    cp -r "${PWD}/codex/." "${HOME}/.codex/" && print_info "Copied .codex"
+    cp -R "${PWD}/codex/." "${HOME}/.codex/" && print_info "Copied .codex"
     print_info "codex copy done"
 fi
 
