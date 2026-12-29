@@ -177,7 +177,9 @@ done < <(
 		 (.context_window.current_usage.cache_creation_input_tokens // ""),
 		 (.context_window.current_usage.cache_read_input_tokens // ""),
 		 (.transcript_path // ""),
-		 (.version // "")'
+		 (.version // ""),
+		 (.session_id // ""),
+		 (.rate_limits | {five_hour, seven_day} | tojson)'
 )
 model=${fields[0]}
 effort=${fields[1]}
@@ -205,6 +207,7 @@ cache_create=${fields[22]}
 cache_read=${fields[23]}
 transcript=${fields[24]}
 cli_version=${fields[25]}
+session_id=${fields[26]}
 
 [ -z "$cwd" ] && cwd=$PWD
 # Full path, with $HOME abbreviated to ~ to keep it short.
@@ -220,6 +223,16 @@ account=$(jq -r '.oauthAccount.emailAddress // .oauthAccount.displayName // empt
 # both macOS and Linux). Empty on failure, in which case the segment drops out.
 host=$(hostname -s 2> /dev/null)
 now=$(date +%s)
+
+quota_dir="${XDG_CACHE_HOME:-$HOME/.cache}/quota-delegate/$session_id"
+if [[ "$session_id" =~ ^[a-zA-Z0-9_-]+$ && -d "$quota_dir" ]]; then
+    (
+        snapshot=$(mktemp "$quota_dir/usage.XXXXXX") || exit
+        trap 'rm -f "$snapshot"' EXIT
+        printf '{"observed_at":%s,"limits":%s}\n' "$now" "${fields[27]}" > "$snapshot" &&
+            mv -f "$snapshot" "$quota_dir/usage.json"
+    ) 2> /dev/null
+fi
 
 # ---- Line 1: identity (model+version / effort / style / think / account / host)
 # The CLI version rides next to the model as one segment ("Opus 5 v2.1.90") so

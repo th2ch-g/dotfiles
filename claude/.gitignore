@@ -4,5 +4,7 @@
 !statusline.sh
 !skills/
 skills/*
+!skills/quota-delegate/
+!skills/quota-delegate/SKILL.md
 !skills/scp/
 !skills/scp/SKILL.md
