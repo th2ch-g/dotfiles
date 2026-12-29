@@ -45,7 +45,12 @@ OPTIONS:
 
 XDG_CONFIG_HOME="${HOME}/.config"
 codex_home=${CODEX_HOME:-"$HOME/.codex"}
-codex_files=(dotfiles.toml AGENTS.md skills/scp/SKILL.md)
+codex_files=(dotfiles.toml AGENTS.md)
+for skill in codex/skills/*/SKILL.md; do
+    [[ -f "$skill" ]] || continue
+    skill=${skill%/SKILL.md}
+    codex_files+=("${skill#codex/}")
+done
 
 # mode flags
 unlink_flag=false
@@ -173,9 +178,9 @@ if $unlink_flag || $rm_flag; then
     if [[ ! "$codex_home" -ef "$PWD/codex" ]]; then
         for file in "${codex_files[@]}"; do
             dest="$codex_home/$file"
-            src="$PWD/codex/${file/dotfiles.toml/config.toml}"
+            src="$PWD/codex/${file/#dotfiles.toml/config.toml}"
             if [[ -L "$dest" && "$(readlink "$dest")" == "$src" ]] ||
-                { $rm_flag && [[ -f "$dest" && ! -L "$dest" ]] && cmp -s "$src" "$dest"; }; then
+                { $rm_flag && [[ -e "$dest" && ! -L "$dest" ]] && diff -qr "$src" "$dest" > /dev/null; }; then
                 remove_link "$dest"
             fi
         done
@@ -294,12 +299,12 @@ if has_tool codex; then
         print_error "Keep the Codex user config and runtime profile outside the repository"
         exit 1
     fi
-    mkdir -p "$codex_home/skills/scp"
+    mkdir -p "$codex_home/skills"
     for file in "${codex_files[@]}"; do
-        src="$PWD/codex/${file/dotfiles.toml/config.toml}"
+        src="$PWD/codex/${file/#dotfiles.toml/config.toml}"
         dest="$codex_home/$file"
-        if $cp_flag && [[ -L "$dest" || -d "$dest" ]]; then
-            print_warn "Skipping copy to symlink or directory: $file"
+        if $cp_flag && [[ -L "$dest" || (-d "$dest" && ! -d "$src") ]]; then
+            print_warn "Skipping copy to incompatible destination: $file"
         else
             create_link "$src" "$dest"
         fi

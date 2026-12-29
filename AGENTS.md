@@ -92,7 +92,7 @@ Flags for package runners (`*/run.sh`):
 | `--skhd`      | `skhd/`              | `~/.config/skhd/` (Mac only, auto-restarts service)  |
 | `--bash`      | `bash/.bash_profile` | `~/.bash_profile` (not recommended)                  |
 | `--claude`    | `claude/`            | `~/.claude/`                                         |
-| `--codex`     | `codex/`             | `~/.codex/`                                          |
+| `--codex`     | `codex/`             | `~/.codex/` (individual links, see below)            |
 | `--ssh`       | `ssh/config`         | `~/.ssh/config` (copy, not link)                     |
 
 ## Architecture
@@ -172,6 +172,9 @@ Flags for package runners (`*/run.sh`):
   copies made with `--cp` (e.g. directory configs), use `--rm` instead
   (`unlink` cannot remove directories).
 - `link.sh --codex` links `codex/config.toml` as `~/.codex/dotfiles.toml`.
+  It also links `AGENTS.md` and each `codex/skills/<name>/` containing a
+  `SKILL.md`. Run it again after adding a skill. Other installed skills and
+  `AGENTS.local.md` stay local.
   Zsh uses `jaq` to update the local `dotfiles` profile when the source changes.
   Codex writes trust to the active profile, so never link `config.toml` or
   `dotfiles.config.toml` in the Codex home to the repository.
