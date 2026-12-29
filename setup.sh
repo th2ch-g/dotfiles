@@ -271,7 +271,7 @@ OPTIONS:
     They extend a --profile base, or without a profile drive a manual selection
     (e.g. --zsh --git --pixi --uv). For per-flag detail see ./link.sh --help /
     ./install.sh --help. Note: --codex installs the codex tool (install.sh); to
-    copy the codex config (link.sh) use --profile customize.
+    link the Codex profile (link.sh) use --profile customize.
 
     link passthrough (-> ./link.sh):
         --vim           vim config

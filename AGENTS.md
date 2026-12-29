@@ -171,8 +171,10 @@ Flags for package runners (`*/run.sh`):
 - `link.sh --unlink` removes symlinks via `unlink`; to remove plain-file
   copies made with `--cp` (e.g. directory configs), use `--rm` instead
   (`unlink` cannot remove directories).
-- `link.sh --codex` copies `codex/` into `~/.codex`; it does not create
-  a symlink.
+- `link.sh --codex` links `codex/config.toml` as `~/.codex/dotfiles.toml`.
+  Zsh uses `jaq` to update the local `dotfiles` profile when the source changes.
+  Codex writes trust to the active profile, so never link `config.toml` or
+  `dotfiles.config.toml` in the Codex home to the repository.
 - `link.sh --neovim` runs `nvim --headless "+Lazy! update"` (with `VIM_AI=1`
   so AI plugins are included) right after linking, so it may update plugins
   and rewrite `nvim/lazy-lock.json` as a side effect.

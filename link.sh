@@ -35,7 +35,7 @@ OPTIONS:
         --yabai             yabai dotfiles link
         --skhd              skhd dotfiles link
         --aerospace         aerospace dotfiles link
-        --codex             codex dotfiles copy
+        --codex             link codex profile, instructions and skills
         --claude            claude dotfiles link
         --ssh               ssh config file copy
         --bash              bash profile link (not recommend)
@@ -44,6 +44,8 @@ OPTIONS:
 '
 
 XDG_CONFIG_HOME="${HOME}/.config"
+codex_home=${CODEX_HOME:-"$HOME/.codex"}
+codex_files=(dotfiles.toml AGENTS.md skills/scp/SKILL.md)
 
 # mode flags
 unlink_flag=false
@@ -165,9 +167,19 @@ if $unlink_flag || $rm_flag; then
     print_warn "Ignore error"
 
     # $HOME/dotfiles
-    for dotfile in .bash_profile .codex .claude; do
+    for dotfile in .bash_profile .claude; do
         remove_link $HOME/$dotfile
     done
+    if [[ ! "$codex_home" -ef "$PWD/codex" ]]; then
+        for file in "${codex_files[@]}"; do
+            dest="$codex_home/$file"
+            src="$PWD/codex/${file/dotfiles.toml/config.toml}"
+            if [[ -L "$dest" && "$(readlink "$dest")" == "$src" ]] ||
+                { $rm_flag && [[ -f "$dest" && ! -L "$dest" ]] && cmp -s "$src" "$dest"; }; then
+                remove_link "$dest"
+            fi
+        done
+    fi
 
     # $XDG_CONFIG_HOME/dotfiles
     for target in git zsh sheldon tmux alacritty vim nvim yabai skhd aerospace; do
@@ -275,14 +287,24 @@ if has_tool aerospace && [[ $OS == "Mac" ]]; then
     do_link "aerospace" "${PWD}/aerospace" "${XDG_CONFIG_HOME}/aerospace"
 fi
 
-# codex (always copy, not symlink)
+# Codex writes trust to the active profile. Only link its read-only input.
 if has_tool codex; then
-    print_info "codex copy start"
-    # copy contents (not the directory) so a re-run merges into an existing
-    # ~/.codex instead of nesting ~/.codex/codex inside it
-    mkdir -p "${HOME}/.codex"
-    cp -R "${PWD}/codex/." "${HOME}/.codex/" && print_info "Copied .codex"
-    print_info "codex copy done"
+    print_info "codex link start"
+    if [[ "$codex_home/config.toml" -ef "$PWD/codex/config.toml" || -L "$codex_home/dotfiles.config.toml" ]]; then
+        print_error "Keep the Codex user config and runtime profile outside the repository"
+        exit 1
+    fi
+    mkdir -p "$codex_home/skills/scp"
+    for file in "${codex_files[@]}"; do
+        src="$PWD/codex/${file/dotfiles.toml/config.toml}"
+        dest="$codex_home/$file"
+        if $cp_flag && [[ -L "$dest" || -d "$dest" ]]; then
+            print_warn "Skipping copy to symlink or directory: $file"
+        else
+            create_link "$src" "$dest"
+        fi
+    done
+    print_info "codex link done"
 fi
 
 # claude

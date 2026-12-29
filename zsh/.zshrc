@@ -253,6 +253,40 @@ alias wget="wget --hsts-file=$XDG_CONFIG_HOME/wget-hsts"
 alias c="claude"
 alias x="codex"
 
+codex() {
+    local dir=${CODEX_HOME:-$HOME/.codex}
+    local shared=$dir/dotfiles.toml base=$dir/.dotfiles.last.toml profile=$dir/dotfiles.config.toml
+    if [[ ! -f $shared ]] || (( ${argv[(I)(-p*|--profile|--profile=*|--remote|--remote=*)]} )); then
+        command codex "$@"
+        return
+    fi
+    case $1 in
+        agents|login|logout|plugin|app-server|remote-control|app|completion|update|doctor|debug|migrate-rollouts|exec-server|features|help)
+            command codex "$@"; return ;;
+    esac
+
+    # Codex writes trust to the active profile. Only the shared input may be a symlink.
+    if [[ -L $profile || -L $base ]]; then
+        print_error "Codex profile and baseline must be local files"
+        return 1
+    elif [[ ! -e $profile ]] || ! cmp -s "$shared" "$base"; then
+        if [[ -e $profile ]]; then
+            jaq -i --from toml --to toml --rawfile old "$base" --rawfile new "$shared" '
+                def local_only($base):
+                    with_entries(.key as $k |
+                        if $base[$k] == null then .
+                        elif (.value | type) == "object" then .value |= local_only($base[$k]) | select(.value != {})
+                        else empty end);
+                local_only($old | fromtoml) * ($new | fromtoml)
+            ' "$profile" || return 1
+        else
+            install -m 600 "$shared" "$profile" || return 1
+        fi
+        cp "$shared" "$base" || return 1
+    fi
+    command codex --profile dotfiles "$@"
+}
+
 # local specific file
 if [ -e ${ZDOTDIR:-$HOME}/.zshrc_local ]; then
     source ${ZDOTDIR:-$HOME}/.zshrc_local
