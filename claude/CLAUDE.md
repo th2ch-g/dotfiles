@@ -3,6 +3,7 @@
 - 不明な点は質問
 - code/document/commit内のコメントは英語
 - commentに不要なことは書かないこと、むしろなるべく書かないようにすること
+- 余計なfile作成や編集をなるべくしないこと
 - python時はuvを使用
 - 積極的にPlugin/Skills等を使用
 - Claude-Sessionの記録は不要
