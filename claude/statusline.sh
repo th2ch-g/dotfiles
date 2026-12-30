@@ -224,7 +224,7 @@ account=$(jq -r '.oauthAccount.emailAddress // .oauthAccount.displayName // empt
 host=$(hostname -s 2> /dev/null)
 now=$(date +%s)
 
-quota_dir="${XDG_CACHE_HOME:-$HOME/.cache}/quota-delegate/$session_id"
+quota_dir="${XDG_CACHE_HOME:-$HOME/.cache}/auto-orchestra/$session_id"
 if [[ "$session_id" =~ ^[a-zA-Z0-9_-]+$ && -d "$quota_dir" ]]; then
     (
         snapshot=$(mktemp "$quota_dir/usage.XXXXXX") || exit

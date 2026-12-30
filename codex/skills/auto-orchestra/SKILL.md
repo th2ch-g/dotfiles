@@ -1,12 +1,12 @@
 ---
-name: quota-delegate
+name: auto-orchestra
 description: >-
   Ask the user to select a subagent model, delegate the task, and pause at
-  95% of the five-hour or weekly quota until reset. Use for $quota-delegate
+  95% of the five-hour or weekly quota until reset. Use for $auto-orchestra
   or an explicit request for quota-aware delegation.
 ---
 
-# Quota Delegate
+# Auto Orchestra
 
 ## Choose the model first
 

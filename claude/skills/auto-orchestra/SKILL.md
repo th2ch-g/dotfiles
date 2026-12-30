@@ -1,12 +1,12 @@
 ---
-name: quota-delegate
+name: auto-orchestra
 description: >-
   Ask the user to select a subagent model, delegate the task, and pause at
-  95% of the five-hour or weekly quota until reset. Use for /quota-delegate
+  95% of the five-hour or weekly quota until reset. Use for /auto-orchestra
   or an explicit request for quota-aware delegation.
 ---
 
-# Quota Delegate
+# Auto Orchestra
 
 ## Choose the model first
 
@@ -28,7 +28,7 @@ work. A default, timeout or dismissal is never a choice.
   this directory on its next update.
 
   ```bash
-  mkdir -p -m 700 "${XDG_CACHE_HOME:-$HOME/.cache}/quota-delegate/${CLAUDE_SESSION_ID}"
+  mkdir -p -m 700 "${XDG_CACHE_HOME:-$HOME/.cache}/auto-orchestra/${CLAUDE_SESSION_ID}"
   ```
 
 - Read that file at each check. Under `limits`, use `five_hour` and
