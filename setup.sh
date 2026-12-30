@@ -8,7 +8,7 @@
 #   ./setup.sh
 #
 # It prompts for how to fetch the repo (HTTPS clone / SSH clone / ZIP download),
-# an install profile (full / standard / guest / customize), and optional
+# a profile (full / standard / guest / customize / update), and optional
 # developer setup (origin -> SSH, make setup), then delegates to link.sh and
 # install.sh. Missing prerequisites (git / zsh / unzip) can be installed on the
 # spot after a confirmation prompt.
@@ -17,13 +17,13 @@
 # interactive prompt is read from /dev/tty (the same trick rustup uses).
 #
 # Non-interactive use (CI / containers):
-#   SETUP_PROFILE=full|standard|guest   choose the profile
+#   SETUP_PROFILE=full|standard|guest|update
 #   SETUP_FETCH=https|ssh|zip           choose the fetch method (default https)
 #   SETUP_DIR=/path                     install directory (default ~/works/dotfiles)
 #
 # Flags (highest precedence; override the env vars above). Run --help for the
 # full list. The essentials:
-#   --profile full|standard|guest   choose the profile (customize: tty only)
+#   --profile full|standard|guest|update   choose the profile (customize: tty only)
 #   --fetch https|ssh|zip           choose the fetch method
 #   --dir /path                     install directory
 #   -y, --yes                       skip the final confirm (implies non-interactive)
@@ -52,6 +52,7 @@ TTY="/dev/tty"
 OS=""
 NONINTERACTIVE=0
 PROFILE=""
+JOBS=""
 CLONE_PROTO="" # https | ssh | zip ; empty when an existing checkout is reused
 REPO_DIR=""
 DO_SETURL_SSH=0
@@ -84,7 +85,7 @@ _LOG_BOLD=$'\033[1m'
 # piped/redirected output and NO_COLOR users on plain, un-escaped text.
 _log() {
     local color="$1" icon="$2" msg="$3" fd="$4"
-    if [ -z "${NO_COLOR:-}" ] && [ -t "$fd" ]; then
+    if [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ] && [ -t "$fd" ]; then
         printf '%s%s %s%s\n' "$color" "$icon" "$msg" "$_LOG_RESET"
     else
         printf '%s %s\n' "$icon" "$msg"
@@ -99,7 +100,7 @@ print_error() { _log "$_LOG_RED" '✖' "$1" 2 >&2; }
 # copy because lib/utils.sh does not exist during a pre-clone curl|bash run.
 print_section() {
     local title="$1"
-    if [ -z "${NO_COLOR:-}" ] && [ -t 1 ]; then
+    if [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ] && [ -t 1 ]; then
         local cols width line
         cols=$(tput cols 2> /dev/null || echo 80)
         [ "$cols" -gt 80 ] && cols=80
@@ -255,15 +256,19 @@ USAGE:
 EXAMPLE:
     ./setup.sh                                   fully interactive
     ./setup.sh --profile guest                   non-interactive profile
+    ./setup.sh --profile update                  update existing components only
     ./setup.sh --profile full --fetch ssh --yes  no prompts at all
     ./setup.sh --dir ~/dev/dotfiles              pre-seed dir, still interactive
     ./setup.sh --zsh --git --pixi --uv --yes     pick components directly (manual)
 
 OPTIONS:
     -h, --help          print help
+    -j, --jobs N        concurrent tasks (default: up to 4, 1 for serial)
     -y, --yes           skip the final confirm (implies non-interactive)
-        --profile <p>   profile: full | standard | guest
+        --profile <p>   profile: full | standard | guest | update
                         (customize is interactive-only; rejected without a tty)
+                        update requires an existing checkout or extracted ZIP,
+                        pulls Git with --ff-only and accepts no component toggles
         --fetch <m>     fetch method: https | ssh | zip (default https)
         --dir <path>    install directory (default ~/works/dotfiles)
 
@@ -308,10 +313,18 @@ OPTIONS:
         --llama-cpp     llama.cpp (llama)
 
 ENVIRONMENT (lower precedence than flags):
-    SETUP_PROFILE=full|standard|guest   SETUP_FETCH=https|ssh|zip   SETUP_DIR=/path
+    SETUP_PROFILE=full|standard|guest|update   SETUP_FETCH=https|ssh|zip   SETUP_DIR=/path
 '
 
-# Validate + apply a --profile value. full|standard|guest force non-interactive
+set_jobs() {
+    if [[ ! "$1" =~ ^[1-9][0-9]*$ || "${#1}" -gt 9 ]]; then
+        print_error "--jobs requires a positive integer (1-999999999)"
+        exit 1
+    fi
+    JOBS=$1
+}
+
+# Validate + apply a --profile value. Named profiles force non-interactive
 # (like SETUP_PROFILE); customize is deferred to choose_profile and needs a tty.
 set_profile_flag() {
     if [[ -z "$1" ]]; then
@@ -319,7 +332,7 @@ set_profile_flag() {
         exit 1
     fi
     case "$1" in
-        full | standard | guest)
+        full | standard | guest | update)
             if [[ -n "${SETUP_PROFILE:-}" && "$SETUP_PROFILE" != "$1" ]]; then
                 print_warn "--profile overrides SETUP_PROFILE=${SETUP_PROFILE}"
             fi
@@ -336,7 +349,7 @@ set_profile_flag() {
             fi
             ;;
         *)
-            print_error "--profile must be full|standard|guest|customize"
+            print_error "--profile must be full|standard|guest|customize|update"
             exit 1
             ;;
     esac
@@ -379,6 +392,12 @@ parse_args() {
                 echo "$USAGE" >&1
                 exit 0
                 ;;
+            -j | --jobs)
+                set_jobs "${2:-}"
+                shift
+                ;;
+            -j*) set_jobs "${1#-j}" ;;
+            --jobs=*) set_jobs "${1#*=}" ;;
             -y | --yes)
                 NONINTERACTIVE=1
                 ;;
@@ -449,9 +468,9 @@ parse_args() {
 validate_env() {
     if [[ -n "${SETUP_PROFILE:-}" ]]; then
         case "$SETUP_PROFILE" in
-            full | standard | guest) ;;
+            full | standard | guest | update) ;;
             *)
-                print_error "SETUP_PROFILE must be full|standard|guest (got: ${SETUP_PROFILE})"
+                print_error "SETUP_PROFILE must be full|standard|guest|update (got: ${SETUP_PROFILE})"
                 exit 1
                 ;;
         esac
@@ -462,7 +481,7 @@ validate_env() {
     # Interactive run: make sure we can actually reach the terminal.
     if ! { exec 3< "$TTY"; } 2> /dev/null; then
         print_error "No interactive terminal (/dev/tty) available."
-        print_error "Run ./setup.sh from a terminal, or set SETUP_PROFILE=full|standard|guest."
+        print_error "Run ./setup.sh from a terminal, or set SETUP_PROFILE=full|standard|guest|update."
         exit 1
     fi
     exec 3<&-
@@ -559,7 +578,8 @@ fetch_repo() {
 
 # Decide which directory holds the repo: reuse a local checkout or fetch.
 resolve_repo() {
-    if [[ -f "$PWD/link.sh" && -f "$PWD/install.sh" && -f "$PWD/setup.sh" ]]; then
+    if [[ -f "$PWD/link.sh" && -f "$PWD/install.sh" && -f "$PWD/setup.sh" ]] &&
+        [[ "$PROFILE" != update || -z "$DIR_FLAG${SETUP_DIR:-}" ]]; then
         REPO_DIR="$PWD"
         print_info "using current checkout: $REPO_DIR"
         if [[ -n "$DIR_FLAG" || -n "${SETUP_FETCH:-}" ]]; then
@@ -583,6 +603,14 @@ resolve_repo() {
         fi
     fi
 
+    if [[ "$PROFILE" == update ]]; then
+        if [[ ! -f "$CLONE_DEST/setup.sh" || ! -f "$CLONE_DEST/link.sh" || ! -f "$CLONE_DEST/install.sh" ]]; then
+            print_error "update requires an existing dotfiles directory: $CLONE_DEST"
+            exit 1
+        fi
+        REPO_DIR="$CLONE_DEST"
+        return
+    fi
     if [[ -d "$CLONE_DEST/.git" ]]; then
         REPO_DIR="$CLONE_DEST"
         print_info "reusing existing clone: $REPO_DIR"
@@ -624,6 +652,7 @@ choose_profile() {
         printf '  2) standard   core tools (pixi, uv, cargo, claude-code, ...)\n'
         printf '  3) guest      link-only (zsh, vim, tmux, nvim)\n'
         printf '  4) customize  toggle each component\n'
+        printf '  5) update     update existing configurations and tools\n'
     } > "$TTY"
     prompt_read ans "> "
     case "$ans" in
@@ -631,6 +660,7 @@ choose_profile() {
         2 | standard) PROFILE="standard" ;;
         3 | guest) PROFILE="guest" ;;
         4 | customize) PROFILE="customize" ;;
+        5 | update) PROFILE="update" ;;
         *)
             print_warn "invalid choice, defaulting to standard"
             PROFILE="standard"
@@ -755,50 +785,22 @@ choose_dev_steps() {
     fi
 }
 
-# Execute link.sh / install.sh. When tools are installed, vim/neovim links are
-# deferred until after install.sh, because link.sh runs their plugin sync
-# (vim JetpackSync, nvim Lazy update) at link time and needs the binaries.
 run_steps() {
     cd "$REPO_DIR"
-
-    local pre=() post=() t
-    if [[ "${#INSTALL_FLAGS[@]}" -gt 0 ]]; then
-        for t in "${LINK_TOOLS[@]}"; do
-            case "$t" in
-                --vim | --neovim) post+=("$t") ;;
-                *) pre+=("$t") ;;
-            esac
-        done
-    elif [[ "${#LINK_TOOLS[@]}" -gt 0 ]]; then
-        pre=("${LINK_TOOLS[@]}")
-    fi
-
-    if [[ "${#pre[@]}" -gt 0 ]]; then
-        print_info "link: ${pre[*]}"
-        ./link.sh "${pre[@]}"
-    fi
-    if [[ "${#INSTALL_FLAGS[@]}" -gt 0 ]]; then
-        print_info "install: ${INSTALL_FLAGS[*]}"
-        ./install.sh "${INSTALL_FLAGS[@]}"
-    fi
-    if [[ "${#post[@]}" -gt 0 ]]; then
-        print_info "link: ${post[*]}"
-        ./link.sh "${post[@]}"
-    fi
-
-    # Switch origin to SSH for committing (git checkouts only).
+    source ./lib/utils.sh
+    source ./lib/tasks.sh
+    queue_components
     if [[ "$DO_SETURL_SSH" -eq 1 && -d ".git" ]]; then
-        print_info "git remote set-url origin ${REPO_SSH}"
-        git remote set-url origin "$REPO_SSH"
+        task_add dev:origin "switch origin to SSH" "$open_tasks" normal git remote set-url origin "$REPO_SSH"
     fi
     if [[ "$DO_MAKE_SETUP" -eq 1 && -d ".git" ]]; then
         if need_cmd make; then
-            print_info "make setup"
-            make setup
+            task_add dev:hooks "make setup" "$open_tasks" normal make setup
         else
             print_warn "make not found, skipping 'make setup'"
         fi
     fi
+    run_tasks SETUP
 }
 
 confirm_and_run() {
@@ -825,14 +827,47 @@ confirm_and_run() {
     print_info "done"
 }
 
+update_existing() {
+    if [[ "$HAVE_COMPONENT_FLAGS" -eq 1 ]]; then
+        print_error "update cannot be combined with component flags"
+        return 1
+    fi
+    cd "$REPO_DIR"
+    print_section "update existing configurations, CLIs and managed packages ($PWD)"
+    if [[ -e .git ]]; then
+        print_info "git pull --ff-only"
+    else
+        print_info "using local files (no Git checkout)"
+    fi
+    if [[ "$NONINTERACTIVE" -eq 0 ]] && ! ask_yn "proceed?" y; then
+        print_info "aborted"
+        return 0
+    fi
+    if [[ -e .git ]]; then
+        git pull --ff-only < /dev/null
+    fi
+    # Load the updated definitions only after the fast-forward.
+    if [[ ! -f lib/update.sh ]]; then
+        print_error "this dotfiles directory does not support update: $PWD"
+        return 1
+    fi
+    source ./lib/tasks.sh
+    source ./lib/update.sh
+    run_update
+}
+
 main() {
     parse_args "$@"
     [[ -n "$DIR_FLAG" ]] && CLONE_DEST="$DIR_FLAG"
     detect_os
     print_info "detected ${OS} ($(uname -m))"
     validate_env
-    resolve_repo
     choose_profile
+    resolve_repo
+    if [[ "$PROFILE" == update ]]; then
+        update_existing
+        return
+    fi
     build_selection
     # Append flag toggles after build_selection: build_* assign LINK_TOOLS /
     # INSTALL_FLAGS with =, so merging any earlier would be clobbered.

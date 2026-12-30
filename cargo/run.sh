@@ -31,10 +31,23 @@ fi
 
 failed=()
 
-# Install the record accumulated in url/crate/bin, then reset for the next one.
-# Called when a new "- crate:"/"- url:" line starts a record and once at EOF.
-flush_record() {
-    [[ -z "$url$crate" ]] && return
+item_installed() {
+    if [[ -z "${inventory+x}" ]]; then
+        inventory=$(cargo install --list) || inventory=""
+    fi
+    awk -v spec="$1" -v pkg="$bin" '
+        $2 ~ /^v[0-9]/ {
+            sub(/^\(/, "", $3)
+            sub(/#.*/, "", $3)
+            sub(/\.git$/, "", $3)
+            sub(/\.git$/, "", spec)
+            if (($1 == spec && !$3) || ($3 == spec && (!pkg || $1 == pkg))) ok=1
+        }
+        END {exit !ok}' <<< "$inventory"
+}
+
+install_package() {
+    local crate=$1 url=$2 bin=$3 feature=$4
     # feature -> --features; expanded with the set-but-empty-safe idiom so an
     # absent feature adds no argument (and does not trip `set -u` on bash 3.2).
     local opts=()
@@ -42,42 +55,20 @@ flush_record() {
     if [[ -n "$url" ]]; then
         print_step "$url"
         if [[ -n "$bin" ]]; then
-            cargo install --locked --force --git "$url" "$bin" ${opts[@]+"${opts[@]}"} ||
+            install_item "$url" cargo install --locked --force --git "$url" "$bin" ${opts[@]+"${opts[@]}"} ||
                 failed+=("$url $bin")
         else
-            cargo install --locked --force --git "$url" ${opts[@]+"${opts[@]}"} ||
+            install_item "$url" cargo install --locked --force --git "$url" ${opts[@]+"${opts[@]}"} ||
                 failed+=("$url")
         fi
     else
         print_step "$crate"
-        cargo binstall -y --locked --force "$crate" ${opts[@]+"${opts[@]}"} ||
+        install_item "$crate" cargo binstall -y --locked --force "$crate" ${opts[@]+"${opts[@]}"} ||
             failed+=("$crate")
     fi
-    url="" crate="" bin="" feature=""
 }
 
-url="" crate="" bin="" feature=""
-while IFS= read -r line; do
-    # Skip comment lines (disabled candidates) and blank/whitespace-only lines.
-    [[ "$line" =~ ^[[:space:]]*# ]] && continue
-    [[ -z "${line//[[:space:]]/}" ]] && continue
-
-    # A new "- crate:"/"- url:" line flushes the previous record; "bin:" and
-    # "feature:" attach to the current one. The "packages:" header and "desc:"
-    # lines match none of these and fall through (ignored).
-    if [[ "$line" =~ ^[[:space:]]*-[[:space:]]+crate:[[:space:]]+([^[:space:]]+) ]]; then
-        flush_record
-        crate="${BASH_REMATCH[1]}"
-    elif [[ "$line" =~ ^[[:space:]]*-[[:space:]]+url:[[:space:]]+([^[:space:]]+) ]]; then
-        flush_record
-        url="${BASH_REMATCH[1]}"
-    elif [[ "$line" =~ ^[[:space:]]*bin:[[:space:]]+([^[:space:]]+) ]]; then
-        bin="${BASH_REMATCH[1]}"
-    elif [[ "$line" =~ ^[[:space:]]*feature:[[:space:]]+([^[:space:]]+) ]]; then
-        feature="${BASH_REMATCH[1]}"
-    fi
-done < list.yaml
-flush_record
+each_cargo_package list.yaml install_package
 
 if ((${#failed[@]} > 0)); then
     print_error "cargo-install-list: ${#failed[@]} package(s) failed:"

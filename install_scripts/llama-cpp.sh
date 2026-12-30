@@ -30,4 +30,5 @@ if curl -fsSL https://llama.app/install.sh | sh && [ -x "$HOME/.local/bin/llama"
     print_info "llama.cpp install done"
 else
     print_warn "llama.cpp install failed (no prebuilt binary for this machine?)"
+    [[ "${DOTFILES_UPDATE_ONLY:-0}" != 1 ]] || exit 1
 fi

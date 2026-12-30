@@ -8,6 +8,7 @@
 
 - [Install](#install)
   - [Quick start (interactive)](#quick-start-interactive)
+  - [Parallel execution and resume](#parallel-execution-and-resume)
   - [For me](#for-me)
   - [For Guest](#for-guest)
   - [From Dockerfile](#from-dockerfile)
@@ -25,9 +26,8 @@
 
 ### Quick start (interactive)
 
-Bootstrap with a single `curl ... | bash` command (rustup-style). It prompts for
-how to fetch the repo, an install profile, and optional developer setup, then
-delegates to `link.sh` / `install.sh`:
+Bootstrap with a single `curl ... | bash` command (rustup-style). Choose a
+profile, how to fetch the repo if needed, and optional developer setup:
 
 ```shell
 curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | bash
@@ -36,7 +36,8 @@ curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | ba
 - Fetch method: `HTTPS clone`, `SSH clone`, or `ZIP download` (no git history —
   the "without git" path).
 - Profiles: `full` (everything for this machine), `standard` (core tools),
-  `guest` (link-only), or `customize` (toggle each component).
+  `guest` (link-only), `customize` (toggle each component), or
+  [`update`](#update) (existing components).
 - Prerequisites: missing `git` / `zsh` / `unzip` can be installed on the spot
   after a confirmation prompt (Linux: apt/dnf/pacman/zypper/apk via sudo;
   macOS: `xcode-select --install`).
@@ -44,7 +45,7 @@ curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | ba
   run `make setup` (pre-commit hooks).
 - Install location: defaults to `~/works/dotfiles`; override with
   `SETUP_DIR=/path/to/dir` or by typing a path at the interactive prompt.
-- Non-interactive (CI / containers): set `SETUP_PROFILE=full|standard|guest`
+- Non-interactive (CI / containers): set `SETUP_PROFILE=full|standard|guest|update`
   (and optionally `SETUP_FETCH=https|ssh|zip`), e.g.
   `curl -fsSL .../setup.sh | SETUP_PROFILE=standard bash`.
 - Flags (highest precedence): the same selections work as flags, e.g.
@@ -54,6 +55,35 @@ curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | ba
   `curl -fsSL .../setup.sh | bash -s -- --profile standard`.
   Run `./setup.sh --help` for the full list.
 - The manual one-liners below remain available and produce the same result.
+
+### Parallel execution and resume
+
+`setup.sh`, `link.sh` and `install.sh` use up to four concurrent tasks by
+default, capped by the detected CPU count. Set a positive limit with `-j N`,
+`-jN`, `--jobs N` or `--jobs=N`. Use `-j 1` for serial execution.
+
+```shell
+./setup.sh --profile standard -j 3
+./setup.sh --profile update --jobs=4
+./link.sh --zsh --git --tmux -j2
+./install.sh --pixi --pixi-pkgs --uv --python3 -j 1
+```
+
+The limit covers the whole run. Dependencies are ordered automatically when
+selected together. Package managers can run concurrently, with one operation
+per manager. Interactive and privileged steps run alone in the foreground.
+Individual build tools may still use multiple threads.
+
+The terminal shows a live progress table and prints each completed task's
+output together. Set `NO_COLOR=1` or redirect output for plain logs.
+On failure, running tasks finish and pending tasks are skipped. Ctrl+C stops
+the workers.
+
+Run the same command again to resume an interrupted install or update. You can
+change `-j` between attempts. Completion markers under the XDG state directory
+are keyed by checkout, selection and installer inputs. Cargo and uv also track
+individual package installs. Links are checked again. A successful run clears
+its markers so the next run checks for updates as usual.
 
 ### For me
 
@@ -168,9 +198,30 @@ make s
 
 ## Update
 
+Choose **5) update** in `./setup.sh` to refresh an existing installation.
+For non-interactive use, run either command from the dotfiles directory.
+
 ```shell
-make u
+./setup.sh --profile update
+SETUP_PROFILE=update ./setup.sh
 ```
+
+Git checkouts run `git pull --ff-only` first. A failed pull stops the update.
+Extracted ZIP directories use their current files. Use `make u` for a Git pull
+alone.
+
+- Existing links follow the checkout. Copies from `link.sh --cp` and the SSH
+  config are updated when they match a known version in the local Git history.
+  Other files require individual confirmation and are kept in non-interactive
+  runs. New files and Codex skills follow the detected installation method.
+- Installed CLIs and packages are detected automatically. Only installed entries
+  in the Pixi, Homebrew, Cargo, uv and GitHub CLI lists are selected. The
+  update skips plugin setup, MCP registration, macOS defaults and cleanup.
+- Fixed releases of warpd and password-store require a recognized older
+  installation. Existing warpd installations without a dotfiles receipt are
+  skipped. A warpd upgrade requires sudo.
+- Component flags cannot be combined with `update`. A failed task stops new
+  work. The final summary lists failures and skipped tasks.
 
 ## Add release
 

@@ -2,7 +2,7 @@
 set -e
 
 # cwd check
-if [ ! -e $PWD/link.sh ]; then
+if [ ! -e "$PWD/link.sh" ]; then
     echo "link.sh is not detected"
     echo "execute ./link.sh in dotfiles directory"
     exit 1
@@ -25,6 +25,7 @@ EXAMPLE:
 
 OPTIONS:
     -h, --help              print help
+    -j, --jobs N            concurrent tasks (default: up to 4, 1 for serial)
     -u, --unlink            all dotfiles unlink
         --vim               vim dotfiles link
         --zsh               zsh dotfiles link
@@ -44,16 +45,7 @@ OPTIONS:
         --rm                use rm instead of unlink
 '
 
-XDG_CONFIG_HOME="${HOME}/.config"
-agy_settings="$HOME/.gemini/antigravity-cli/dotfiles.json"
-agy_instructions="$HOME/.gemini/config/AGENTS.md"
-codex_home=${CODEX_HOME:-"$HOME/.codex"}
-codex_files=(dotfiles.toml AGENTS.md)
-for skill in codex/skills/*/SKILL.md; do
-    [[ -f "$skill" ]] || continue
-    skill=${skill%/SKILL.md}
-    codex_files+=("${skill#codex/}")
-done
+source "$DOTFILES_DIR/lib/links.sh"
 
 # mode flags
 unlink_flag=false
@@ -62,6 +54,7 @@ rm_flag=false
 
 # enabled tools (populated by option parser)
 tools=()
+JOBS=""
 
 has_tool() {
     local t
@@ -126,9 +119,9 @@ link_agent_file() {
     fi
 }
 do_link() {
-    local name=$1 src=$2 dest=$3
+    local name=$1
     print_info "$name link start"
-    create_link "$src" "$dest"
+    each_target "$name" create_link
     print_info "$name link done"
 }
 
@@ -139,6 +132,12 @@ while :; do
             echo "$USAGE" >&1
             exit 0
             ;;
+        -j | --jobs)
+            set_jobs "${2:-}"
+            shift
+            ;;
+        -j*) set_jobs "${1#-j}" ;;
+        --jobs=*) set_jobs "${1#*=}" ;;
         -u | --unlink)
             unlink_flag=true
             ;;
@@ -173,16 +172,13 @@ while :; do
     shift
 done
 
-# OS check
 detect_os
-print_info "detect $OS OS"
+if [[ -z "${DOTFILES_WORKER:-}" ]]; then
+    print_info "detected $OS ($(uname -m))"
+fi
 
-# CPU check
-arch=$(uname -m)
-print_info "detect $arch CPU"
-
-if [ ! -d ${XDG_CONFIG_HOME} ]; then
-    mkdir -p ${XDG_CONFIG_HOME}
+if [ ! -d "$XDG_CONFIG_HOME" ]; then
+    mkdir -p "$XDG_CONFIG_HOME"
 fi
 
 if $unlink_flag || $rm_flag; then
@@ -195,14 +191,9 @@ if $unlink_flag || $rm_flag; then
         remove_link $HOME/$dotfile
     done
     if [[ ! "$codex_home" -ef "$PWD/codex" ]]; then
-        for file in "${codex_files[@]}"; do
-            dest="$codex_home/$file"
-            src="$PWD/codex/${file/#dotfiles.toml/config.toml}"
-            remove_managed_link "$src" "$dest"
-        done
+        each_target codex remove_managed_link
     fi
-    remove_managed_link "$PWD/agy/settings.json" "$agy_settings"
-    remove_managed_link "$PWD/agy/AGENTS.md" "$agy_instructions"
+    each_target agy remove_managed_link
 
     # $XDG_CONFIG_HOME/dotfiles
     for target in git zsh sheldon tmux alacritty vim nvim yabai skhd aerospace; do
@@ -214,9 +205,21 @@ if $unlink_flag || $rm_flag; then
     set -e
 fi
 
+if [[ -z "${DOTFILES_WORKER:-}" ]]; then
+    source ./lib/tasks.sh
+    LINK_TOOLS=()
+    INSTALL_FLAGS=()
+    for tool in "${tools[@]}"; do LINK_TOOLS+=("--$tool"); done
+    queue_components
+    run_tasks LINK
+    exit 0
+fi
+worker=$DOTFILES_WORKER
+unset DOTFILES_WORKER
+
 # vim link
 if has_tool vim; then
-    do_link "vim" "${PWD}/vim" "${XDG_CONFIG_HOME}/vim"
+    do_link vim
     if command -v vim > /dev/null 2>&1; then
         set +e
         export VIM_AI=1
@@ -227,37 +230,33 @@ fi
 
 # zsh link
 if has_tool zsh; then
-    print_info "zsh link start"
-    create_link ${PWD}/zsh ${XDG_CONFIG_HOME}/zsh
-    create_link ${PWD}/zsh/.zshenv ${HOME}/.zshenv
-    create_link ${PWD}/sheldon ${XDG_CONFIG_HOME}/sheldon
+    do_link zsh
     if [[ ! -f $XDG_CONFIG_HOME/zsh/.zshrc_local ]]; then
-        touch $XDG_CONFIG_HOME/zsh/.zshrc_local
+        touch "$XDG_CONFIG_HOME/zsh/.zshrc_local"
     fi
     if [[ ! -f $XDG_CONFIG_HOME/zsh/.zshenv_local ]]; then
-        touch $XDG_CONFIG_HOME/zsh/.zshenv_local
+        touch "$XDG_CONFIG_HOME/zsh/.zshenv_local"
     fi
-    print_info "zsh link done"
 fi
 
 # tmux link
 if has_tool tmux; then
-    do_link "tmux" "${PWD}/tmux" "${XDG_CONFIG_HOME}/tmux"
+    do_link tmux
 fi
 
 # git link
 if has_tool git; then
-    do_link "git" "${PWD}/git" "${XDG_CONFIG_HOME}/git"
+    do_link git
 fi
 
 # alacritty link
 if has_tool alacritty; then
-    do_link "alacritty" "${PWD}/alacritty/" "${XDG_CONFIG_HOME}/alacritty"
+    do_link alacritty
 fi
 
 # neovim link
 if has_tool neovim; then
-    do_link "neovim" "${PWD}/nvim/" "${XDG_CONFIG_HOME}/nvim"
+    do_link neovim
     if command -v nvim > /dev/null 2>&1; then
         export VIM_AI=1
         set +e
@@ -267,28 +266,29 @@ if has_tool neovim; then
 fi
 
 # ssh config file copy
-if has_tool ssh; then
+copy_ssh() {
+    local src=$1 dest=$2
     print_info "ssh config file copy start"
-    if [ ! -d ${HOME}/.ssh ]; then
-        mkdir -p ${HOME}/.ssh
-        print_info "${HOME}/.ssh/ is created"
-    fi
-    if [ ! -e ${HOME}/.ssh/config ]; then
-        cp ${PWD}/ssh/config ${HOME}/.ssh/config
+    mkdir -p "${dest%/*}"
+    if [[ ! -e "$dest" && ! -L "$dest" ]]; then
+        cp "$src" "$dest"
         print_info "ssh config file copy done"
     else
-        print_warn "${HOME}/.ssh/config is already exist"
+        print_warn "$dest already exists"
     fi
+}
+if has_tool ssh; then
+    each_target ssh copy_ssh
 fi
 
 # bash link
 if has_tool bash; then
-    do_link "bash" "${PWD}/bash/.bash_profile" "${HOME}/.bash_profile"
+    do_link bash
 fi
 
 # yabai
 if has_tool yabai && [[ $OS == "Mac" ]]; then
-    do_link "yabai" "${PWD}/yabai" "${XDG_CONFIG_HOME}/yabai"
+    do_link yabai
     if command -v yabai > /dev/null 2>&1; then
         # --start-service fails when the service is already loaded (aborting
         # under `set -e`), so restart first and fall back to a fresh start.
@@ -298,7 +298,7 @@ fi
 
 # skhd
 if has_tool skhd && [[ $OS == "Mac" ]]; then
-    do_link "skhd" "${PWD}/skhd" "${XDG_CONFIG_HOME}/skhd"
+    do_link skhd
     if command -v skhd > /dev/null 2>&1; then
         # same as yabai: restart if loaded, otherwise start fresh
         skhd --restart-service 2> /dev/null || skhd --start-service
@@ -307,7 +307,7 @@ fi
 
 # aerospace
 if has_tool aerospace && [[ $OS == "Mac" ]]; then
-    do_link "aerospace" "${PWD}/aerospace" "${XDG_CONFIG_HOME}/aerospace"
+    do_link aerospace
 fi
 
 # Codex writes trust to the active profile. Only link its read-only input.
@@ -318,35 +318,38 @@ if has_tool codex; then
         exit 1
     fi
     mkdir -p "$codex_home/skills"
-    for file in "${codex_files[@]}"; do
-        src="$PWD/codex/${file/#dotfiles.toml/config.toml}"
-        dest="$codex_home/$file"
-        link_agent_file "$src" "$dest"
-    done
+    each_target codex link_agent_file
     print_info "codex link done"
 fi
 
-if has_tool agy; then
-    if [[ "$HOME/.gemini/antigravity-cli/settings.json" -ef "$PWD/agy/settings.json" ]]; then
-        print_error "Keep Antigravity CLI runtime settings outside the repository"
-        exit 1
+link_agy_file() {
+    if [[ "$2" == "$agy_settings" ]]; then
+        link_agent_file "$1" "$2"
+        return
     fi
-    mkdir -p "${agy_settings%/*}" "${agy_instructions%/*}"
-    link_agent_file "$PWD/agy/settings.json" "$agy_settings"
     if [[ -L "$agy_instructions" && "$(readlink "$agy_instructions")" == "$PWD/codex/AGENTS.md" ]]; then
         unlink "$agy_instructions"
     fi
     if [[ -e "$agy_instructions" || -L "$agy_instructions" ]]; then
         print_info "Keeping existing Antigravity instructions"
     else
-        create_link "$PWD/agy/AGENTS.md" "$agy_instructions"
+        create_link "$1" "$2"
     fi
+}
+if has_tool agy; then
+    if [[ "$HOME/.gemini/antigravity-cli/settings.json" -ef "$PWD/agy/settings.json" ]]; then
+        print_error "Keep Antigravity CLI runtime settings outside the repository"
+        exit 1
+    fi
+    mkdir -p "${agy_settings%/*}" "${agy_instructions%/*}"
+    each_target agy link_agy_file
 fi
 
 # claude
 if has_tool claude; then
-    do_link "claude" "${PWD}/claude" "${HOME}/.claude"
-    if command -v claude > /dev/null 2>&1; then
+    if [[ "$worker" != claude-setup ]]; then
+        do_link claude
+    elif command -v claude > /dev/null 2>&1; then
         set +e
         claude mcp add -s user -t http deepwiki https://mcp.deepwiki.com/mcp
 
@@ -450,5 +453,3 @@ if has_tool claude; then
         set -e
     fi
 fi
-
-print_info "done"

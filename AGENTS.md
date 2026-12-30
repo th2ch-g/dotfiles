@@ -17,18 +17,43 @@ after a confirmation prompt (apt/dnf/pacman/zypper/apk via sudo, or
 `SETUP_DIR`) via HTTPS clone / SSH clone / ZIP download, then delegates to
 `link.sh` / `install.sh` based on a chosen profile (`full` / `standard` /
 `guest` / `customize`). For git checkouts it can also switch `origin` to SSH and
-run `make setup`. Non-interactive env: `SETUP_PROFILE=full|standard|guest`,
+run `make setup`. Non-interactive env: `SETUP_PROFILE=full|standard|guest|update`,
 `SETUP_FETCH=https|ssh|zip`, `SETUP_DIR=/path`. Equivalent flags (highest
 precedence) also work: `--profile`, `--fetch`, `--dir`, `-y`/`--yes`, plus any
 `link.sh`/`install.sh` toggle (e.g. `--zsh --pixi`) to pick components directly;
-over `curl | bash` pass them after `bash -s --`. Does not source `lib/utils.sh`
-(the repo may not exist yet during a piped run).
+over `curl | bash` pass them after `bash -s --`. Bootstrap helpers are
+self-contained until the repository is available.
+
+Profile `5) update` requires an existing checkout or extracted ZIP and rejects
+component flags. Git checkouts run `git pull --ff-only` before loading
+`lib/update.sh`. The update uses the same targets as `link.sh` via
+`lib/links.sh`. It preserves unrecognized copies unless explicitly confirmed
+and skips plugin, MCP, developer and macOS setup. `lib/update_packages.sh`
+intersects managed lists with installed packages. Keep destructive sync and
+cleanup commands out of this path. CLI updates propagate failures to the final
+summary. Pinned upgrades require a versioned pass link or a matching warpd
+receipt under the local XDG state directory.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | bash
 ./setup.sh                                # from an existing checkout
 ./setup.sh --profile guest                # non-interactive via flags
+./setup.sh --profile update               # update existing components
 ```
+
+### Parallel execution
+
+- All three entry points support `-j N`, `-jN`, `--jobs N` and `--jobs=N`.
+  The default is the CPU count capped at four. Use `-j 1` for serial runs.
+- `lib/tasks.sh` schedules selected tasks in a single Bash 3.2 queue. Keep
+  dependencies explicit and use the terminal mode for privileged or
+  interactive steps. Install workers enter through Zsh to load `.zshenv`.
+  Updates serialize operations within each package manager.
+- The first nonzero task exit stops dispatch. Drain active workers and report
+  unstarted tasks. Preserve warning-only behavior in the component scripts.
+- `lib/progress.sh` renders the live display. Group background output by task
+  and clean up temporary logs on exit. `lib/resume.sh` tracks completed
+  installs and updates in the XDG state directory until the run succeeds.
 
 ### `link.sh` — Dotfiles linker
 
@@ -145,7 +170,8 @@ Flags for package runners (`*/run.sh`):
   - `need_cmd <cmd>` — check if command exists on PATH
   - `skip_if_installed <cmd>` — exit 0 with message if already installed
   - `update_if_installed <cmd> <update-cmd...>` — if already installed, run
-    the self-update command and exit 0 (best-effort; warns on failure)
+    the self-update command. Failures warn during install and fail the task
+    under the update profile.
   - `ensure_bin <path>` — `ln -sf` binary into `$BIN`
     (default: `$HOME/works/bin`)
   - `detect_nproc` — cross-platform CPU count

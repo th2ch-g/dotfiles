@@ -14,7 +14,7 @@ _LOG_BOLD=$'\033[1m'
 # piped/redirected output and NO_COLOR users on plain, un-escaped text.
 _log() {
     local color="$1" icon="$2" msg="$3" fd="$4"
-    if [ -z "${NO_COLOR:-}" ] && [ -t "$fd" ]; then
+    if [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ] && [ -t "$fd" ]; then
         printf '%s%s %s%s\n' "$color" "$icon" "$msg" "$_LOG_RESET"
     else
         printf '%s %s\n' "$icon" "$msg"
@@ -22,7 +22,10 @@ _log() {
 }
 
 print_info() { _log "$_LOG_GREEN" '✔' "$1" 1; }
-print_warn() { _log "$_LOG_YELLOW" '⚠' "$1" 2 >&2; }
+print_warn() {
+    if [[ -n "${DOTFILES_WARN_FILE:-}" ]]; then : > "$DOTFILES_WARN_FILE"; fi
+    _log "$_LOG_YELLOW" '⚠' "$1" 2 >&2
+}
 print_error() { _log "$_LOG_RED" '✖' "$1" 2 >&2; }
 
 # Progress marker for "currently working on <x>" lines inside loops.
@@ -34,7 +37,7 @@ print_step() { _log "$_LOG_DIM" '▸' "$1" 1; }
 # so piped logs stay greppable.
 print_section() {
     local title="$1"
-    if [ -z "${NO_COLOR:-}" ] && [ -t 1 ]; then
+    if [ -z "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ] && [ -t 1 ]; then
         local cols width line
         cols=$(tput cols 2> /dev/null || echo 80)
         [ "$cols" -gt 80 ] && cols=80
@@ -80,10 +83,71 @@ skip_if_installed() {
 update_if_installed() {
     local cmd="$1"
     shift
-    need_cmd "$cmd" || return 0
+    if ! need_cmd "$cmd"; then
+        [[ "${DOTFILES_UPDATE_ONLY:-0}" != 1 ]] || exit 1
+        return 0
+    fi
     print_info "$cmd is already installed, updating"
-    "$@" || print_warn "$cmd update failed"
+    if ! "$@"; then
+        print_warn "$cmd update failed"
+        [[ "${DOTFILES_UPDATE_ONLY:-0}" != 1 ]] || exit 1
+    fi
     exit 0
+}
+
+each_cargo_package() {
+    local file=$1 visit=$2 key value extra crate="" url="" bin="" feature=""
+    while read -r key value extra; do
+        case "$key" in
+            -)
+                [[ "$value" == crate: || "$value" == url: ]] || continue
+                if [[ -n "$crate$url" ]]; then
+                    "$visit" "$crate" "$url" "$bin" "$feature"
+                fi
+                crate="" url="" bin="" feature=""
+                if [[ "$value" == crate: ]]; then
+                    crate=${extra%%[[:space:]]*}
+                else
+                    url=${extra%%[[:space:]]*}
+                fi
+                ;;
+            bin:) bin=$value ;;
+            feature:) feature=$value ;;
+        esac
+    done < "$file"
+    if [[ -n "$crate$url" ]]; then
+        "$visit" "$crate" "$url" "$bin" "$feature"
+    fi
+}
+
+# Two package runners can be interrupted between individual installs.
+install_item() {
+    local spec=$1 marker="" key
+    shift
+    if [[ -n "${DOTFILES_CHECKPOINT:-}" ]]; then
+        key=$(printf '%s\0' "$@" | cksum)
+        marker="$DOTFILES_CHECKPOINT/item-${key%% *}"
+        if [[ -f "$marker" ]] && item_installed "$spec"; then
+            print_info "Resuming, already installed: $spec"
+            return 0
+        fi
+    fi
+    "$@" || return $?
+    if [[ -n "$marker" ]]; then
+        : > "$marker" || print_warn "could not save progress for $spec"
+    fi
+}
+
+older_version() {
+    [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+    awk -v current="$1" -v target="$2" 'BEGIN {
+        split(current, a, /[.]/)
+        split(target, b, /[.]/)
+        for (i = 1; i <= 3; i++) {
+            if (a[i]+0 != b[i]+0) exit !(a[i]+0 < b[i]+0)
+        }
+        exit 1
+    }'
 }
 
 # Create a symlink in $BIN (force, so re-runs are safe).
@@ -96,13 +160,22 @@ ensure_bin() {
     print_info "linked $(basename "$src") -> $bin_dir"
 }
 
+set_jobs() {
+    if [[ ! "$1" =~ ^[1-9][0-9]*$ || "${#1}" -gt 9 ]]; then
+        print_error "--jobs requires a positive integer (1-999999999)"
+        exit 1
+    fi
+    # shellcheck disable=SC2034
+    JOBS=$1
+}
+
 # Return the number of available CPU cores (cross-platform).
 detect_nproc() {
     if need_cmd nproc; then
         nproc
     elif [ "$(uname)" = "Darwin" ]; then
-        sysctl -n hw.ncpu
+        sysctl -n hw.ncpu 2> /dev/null || getconf _NPROCESSORS_ONLN
     else
-        echo 4
+        getconf _NPROCESSORS_ONLN
     fi
 }

@@ -14,6 +14,20 @@ source "${DOTFILES_DIR:-$(cd "$(dirname "$0")/.." && pwd)}/lib/utils.sh"
 
 failed=()
 
+item_installed() {
+    if [[ -z "${inventory+x}" ]]; then
+        inventory=$(uv tool list --color never --show-version-specifiers) || inventory=""
+    fi
+    awk -v spec="$1" '
+        function normalize(s) { gsub(/[-_.]+/, "-", s); return tolower(s) }
+        BEGIN {sub(/\[.*/, "", spec)}
+        $2 ~ /^v[0-9]/ {
+            if (normalize($1) == normalize(spec)) ok=1
+            for (i=3; i<=NF; i++) if ($i == spec "]") ok=1
+        }
+        END {exit !ok}' <<< "$inventory"
+}
+
 while IFS= read -r line; do
     # Skip comment lines and blank/whitespace-only lines.
     [[ "$line" =~ ^[[:space:]]*# ]] && continue
@@ -23,7 +37,7 @@ while IFS= read -r line; do
     read -r target _ <<< "$line"
     print_step "$target"
 
-    uv tool install -U "$target" || failed+=("$target")
+    install_item "$target" uv tool install -U "$target" || failed+=("$target")
 done < requirements.txt
 
 if ((${#failed[@]} > 0)); then
