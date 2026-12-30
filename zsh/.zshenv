@@ -27,6 +27,7 @@ export MISC="$WORKS/misc"
 export BIN="$WORKS/bin"
 export MNT="$WORKS/mnt"
 export OTHERS="$WORKS/others"
+export KEEP="$WORKS/keep"
 export VIM_AI=1 # ON
 export CARGO_HOME="$TOOLS/rust/cargo"
 export RUSTUP_HOME="$TOOLS/rust/rustup"

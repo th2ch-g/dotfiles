@@ -518,7 +518,7 @@ make_local_file() {
 }
 
 prepare_base_dir() {
-    arr=( $MISC $TOOLS $OTHERS $BIN $SHARE )
+    arr=( $MISC $TOOLS $OTHERS $BIN $SHARE $KEEP )
     for i in ${arr[@]};
     do
         if [ ! -d $i ]; then

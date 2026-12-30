@@ -59,6 +59,7 @@ OPTIONS:
 : "${BIN:=$WORKS/bin}"
 : "${SHARE:=$WORKS/share}"
 : "${MNT:=$WORKS/mnt}"
+: "${KEEP:=$WORKS/keep}"
 export BIN
 INSTALL_SCRIPTS="$DOTFILES_DIR/install_scripts"
 
@@ -101,7 +102,7 @@ if [[ "${DOTFILES_WORKER:-}" != 1 ]]; then
 fi
 unset DOTFILES_WORKER
 
-mkdir -p "$MISC" "$TOOLS" "$OTHERS" "$BIN" "$SHARE" "$MNT"
+mkdir -p "$MISC" "$TOOLS" "$OTHERS" "$BIN" "$SHARE" "$MNT" "$KEEP"
 tool=${INSTALL_FLAGS[0]#--}
 case "$tool" in
     pixi-pkgs | brew-pkgs | cargo-pkgs) cd "${tool%-pkgs}" ;;
