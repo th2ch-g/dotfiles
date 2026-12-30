@@ -252,6 +252,7 @@ alias tree="pwd;find . | sort | sed '1d;s/^\.//;s/\/\([^/]*\)$/|--\1/;s/\/[^/|]*
 alias wget="wget --hsts-file=$XDG_CONFIG_HOME/wget-hsts"
 alias c="claude"
 alias x="codex"
+alias a="agy"
 
 if (( $+commands[agy] )) && [[ -f $HOME/.gemini/antigravity-cli/dotfiles.json ]]; then
     agy() {

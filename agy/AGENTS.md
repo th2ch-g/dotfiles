@@ -1,15 +1,15 @@
-# Working preferences
+- 日本語で短く簡潔に回答
+- 感想,お世辞,機嫌取り,相槌は禁止
+- 不明な点は質問
+- code/document/commit内のコメントは英語
+- commentに不要なことは書かないこと、むしろなるべく書かないようにすること
+- 余計なfile作成や編集をなるべくしないこと
+- python時はuvを使用
+- 積極的にPlugin/Skills等を使用
+- 雑なrg,find,grepは重いので絶対に使わないこと
+- 再生成可能なデータはignore
+- 絶対PATHや固有情報は書かないこと(他の環境でも動くように書くこと)
+- documentとcommentとcodeが食い違うときはcodeの書き方に従い、documentとcommentを修正すること
+- /tmp/とか一時的なdirectoryに吐き出したfileやdirectoryは使い終わったら削除すること(今後も使う可能性がある場合は適切な場所に配置すること)
 
-- Reply briefly in Japanese. Avoid praise, filler, and personal reactions.
-- Ask when something is unclear.
-- Write comments in code, documentation, and commits in English. Keep them minimal.
-- Avoid unnecessary files and edits.
-- Use uv for Python and relevant plugins and skills when available.
-- Avoid broad searches with `rg`, `find`, or `grep`.
-- Ignore generated data that can be recreated.
-- Keep paths portable and omit machine-specific information.
-- When documentation or comments conflict with the code, follow the code and
-  correct the documentation or comments.
-- Remove temporary files and directories after use. Keep reusable files in an
-  appropriate persistent location.
-- Follow `AGENTS.local.md` alongside this file if present.
+@AGENTS.local.md

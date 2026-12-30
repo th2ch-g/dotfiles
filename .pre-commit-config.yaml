@@ -113,8 +113,8 @@ repos:
         # Use the registry release to avoid npm's --allow-git=root install bug.
         additional_dependencies: ["markdownlint-cli2@0.23.2"]
         types: [markdown]
-        # CLAUDE.md files start with an @import line, not a heading (MD041)
-        exclude: ^((claude/)?CLAUDE\.md|codex/AGENTS\.md)$
+        # Agent instruction files omit a top-level heading (MD041)
+        exclude: ^((claude/)?CLAUDE\.md|(agy|codex)/AGENTS\.md)$
 
   - repo: https://github.com/checkmake/checkmake.git
     rev: v0.3.2

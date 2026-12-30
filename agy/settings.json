@@ -1,4 +1,5 @@
 {
+  "model": "Gemini Neon (XHigh)",
   "enableTerminalSandbox": true,
   "altScreenMode": "always",
   "colorScheme": "dark",
