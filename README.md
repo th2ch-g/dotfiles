@@ -55,21 +55,6 @@ curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | ba
   Run `./setup.sh --help` for the full list.
 - The manual one-liners below remain available and produce the same result.
 
-From an existing checkout, run the following commands to install or update
-[Google Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli)
-and enable the recommended settings.
-
-```shell
-./install.sh --agy && ./link.sh --agy
-```
-
-Open a new shell with the dotfiles Zsh configuration and run `agy` to sign in.
-The `full` and `standard` profiles install the CLI. Linking is optional.
-Zsh passes [agy/settings.json](agy/settings.json) via `--settings` for full-screen
-dark mode, usage indicators, notifications, and sandboxed commands where supported.
-The script links [agy/AGENTS.md](agy/AGENTS.md) to `~/.gemini/config/AGENTS.md`
-and preserves existing local instructions. Workspace trust stays local.
-
 ### For me
 
 <details>
