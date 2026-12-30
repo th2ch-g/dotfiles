@@ -55,14 +55,16 @@ inspect_brew() {
 }
 
 inspect_cargo_package() {
-    local crate=$1 url=$2 bin=$3 feature=$4 name version source args
+    local crate=$1 url=$2 bin=$3 feature=$4 previous_url=${5:-} name version source args
     while read -r name version source; do
         [[ "$version" == v* ]] || continue
         args=(install --locked)
         if [[ -n "$url" ]]; then
             source=${source#(}
             source=${source%%#*}
-            [[ "${source%.git}" == "${url%.git}" && (-z "$bin" || "$name" == "$bin") ]] || continue
+            [[ -z "$bin" || "$name" == "$bin" ]] || continue
+            [[ "${source%.git}" == "${url%.git}" ||
+                (-n "$previous_url" && "${source%.git}" == "${previous_url%.git}") ]] || continue
             args+=(--git "$url")
         else
             [[ -z "$source" && "$name" == "$crate" ]] || continue
