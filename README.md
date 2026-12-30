@@ -55,6 +55,21 @@ curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | ba
   Run `./setup.sh --help` for the full list.
 - The manual one-liners below remain available and produce the same result.
 
+From an existing checkout, run the following commands to install or update
+[Google Antigravity CLI](https://antigravity.google/docs/getting-started/?tab=cli)
+and enable the recommended settings.
+
+```shell
+./install.sh --agy && ./link.sh --agy
+```
+
+Open a new shell with the dotfiles Zsh configuration and run `agy` to sign in.
+The `full` and `standard` profiles install the CLI. Linking is optional.
+Zsh passes [agy/settings.json](agy/settings.json) via `--settings` for full-screen
+dark mode, usage indicators, notifications, and sandboxed commands where supported.
+The link step also shares Codex's Japanese response instructions with Antigravity
+if it has no existing `~/.gemini/config/AGENTS.md`. Workspace trust stays local.
+
 ### For me
 
 <details>
@@ -74,7 +89,7 @@ cd ${HOME}/works && \
 git clone https://github.com/th2ch-g/dotfiles.git && \
 cd ./dotfiles && \
 ./link.sh --zsh && \
-./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --brew --brew-pkgs --warpd --claude-code --codex --llama-cpp --python3 --gh-ext --iterm2 --macos && \
+./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --brew --brew-pkgs --warpd --claude-code --codex --agy --llama-cpp --python3 --gh-ext --iterm2 --macos && \
 ./link.sh --git --tmux --vim --neovim --ssh --aerospace && \
 git remote set-url origin git@github.com:th2ch-g/dotfiles.git && \
 make setup
@@ -91,7 +106,7 @@ cd ${HOME}/works && \
 git clone git@github.com:th2ch-g/dotfiles.git && \
 cd ./dotfiles && \
 ./link.sh --git --zsh --tmux --vim --neovim --ssh --aerospace && \
-./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --claude-code --codex --python3
+./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --claude-code --codex --agy --python3
 ```
 
 - Install on local via HTTPS
@@ -102,7 +117,7 @@ cd ${HOME}/works && \
 git clone https://github.com/th2ch-g/dotfiles.git && \
 cd ./dotfiles && \
 ./link.sh --git --zsh --tmux --vim --neovim --ssh --aerospace && \
-./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --claude-code --codex --python3
+./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --claude-code --codex --agy --python3
 ```
 
 - Install without git
@@ -115,7 +130,7 @@ rm main.zip && \
 mv dotfiles-main dotfiles && \
 cd ./dotfiles && \
 ./link.sh --git --zsh --tmux --vim --neovim --ssh --aerospace && \
-./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --claude-code --codex --python3
+./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --claude-code --codex --agy --python3
 ```
 
 </details>

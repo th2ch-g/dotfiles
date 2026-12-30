@@ -270,8 +270,8 @@ OPTIONS:
     Component toggles below are also accepted and routed to the matching step.
     They extend a --profile base, or without a profile drive a manual selection
     (e.g. --zsh --git --pixi --uv). For per-flag detail see ./link.sh --help /
-    ./install.sh --help. Note: --codex installs the codex tool (install.sh); to
-    link the Codex profile (link.sh) use --profile customize.
+    ./install.sh --help. The --codex and --agy flags install the CLIs.
+    Use --profile customize to link their settings.
 
     link passthrough (-> ./link.sh):
         --vim           vim config
@@ -298,6 +298,7 @@ OPTIONS:
         --warpd         warpd (Mac only)
         --claude-code   claude-code
         --codex         codex
+        --agy           Google Antigravity CLI
         --opencode      opencode
         --python3       python packages
         --gh-ext        gh extensions
@@ -414,15 +415,15 @@ parse_args() {
             --dir=*)
                 set_dir_flag "${1#*=}"
                 ;;
-            # link.sh passthrough toggles (--codex is in the install group below)
+            # link.sh passthrough toggles
             --vim | --zsh | --tmux | --git | --alacritty | --neovim | --ssh | --bash | \
                 --yabai | --skhd | --aerospace | --claude)
                 FLAG_LINK_TOOLS+=("$1")
                 HAVE_COMPONENT_FLAGS=1
                 ;;
-            # install.sh passthrough toggles (--codex resolves here, not to link)
+            # install.sh passthrough toggles
             --pixi | --pixi-pkgs | --uv | --brew | --brew-pkgs | --cargo | --cargo-pkgs | \
-                --warpd | --claude-code | --codex | --opencode | --python3 | --gh-ext | --macos | \
+                --warpd | --claude-code | --codex | --agy | --opencode | --python3 | --gh-ext | --macos | \
                 --iterm2 | --password-store | --llama-cpp)
                 FLAG_INSTALL_FLAGS+=("$1")
                 HAVE_COMPONENT_FLAGS=1
@@ -642,13 +643,13 @@ build_full() {
     if [[ "$OS" == "Mac" ]]; then
         INSTALL_FLAGS=(
             --pixi --pixi-pkgs --uv --cargo --cargo-pkgs
-            --brew --brew-pkgs --warpd --claude-code --codex
+            --brew --brew-pkgs --warpd --claude-code --codex --agy
             --llama-cpp --python3 --gh-ext --iterm2 --macos
         )
     else
         INSTALL_FLAGS=(
             --pixi --pixi-pkgs --uv --cargo --cargo-pkgs
-            --claude-code --codex --llama-cpp --python3 --gh-ext
+            --claude-code --codex --agy --llama-cpp --python3 --gh-ext
         )
     fi
     DO_SETURL_SSH=1
@@ -657,7 +658,7 @@ build_full() {
 
 build_standard() {
     LINK_TOOLS=(--git --zsh --tmux --vim --neovim --ssh --aerospace)
-    INSTALL_FLAGS=(--pixi --pixi-pkgs --uv --cargo --cargo-pkgs --claude-code --codex --python3)
+    INSTALL_FLAGS=(--pixi --pixi-pkgs --uv --cargo --cargo-pkgs --claude-code --codex --agy --python3)
     DO_SETURL_SSH=0
     DO_MAKE_SETUP=0
 }
@@ -689,6 +690,7 @@ customize() {
         if ask_yn "link skhd?" n; then LINK_TOOLS+=(--skhd); fi
     fi
     if ask_yn "link codex?" n; then LINK_TOOLS+=(--codex); fi
+    if ask_yn "link Antigravity CLI settings and instructions?" n; then LINK_TOOLS+=(--agy); fi
     if ask_yn "link claude?" n; then LINK_TOOLS+=(--claude); fi
     if ask_yn "link bash profile? (not recommended)" n; then LINK_TOOLS+=(--bash); fi
 
@@ -701,6 +703,7 @@ customize() {
     if ask_yn "install cargo + pkgs?" y; then INSTALL_FLAGS+=(--cargo --cargo-pkgs); fi
     if ask_yn "install claude-code?" y; then INSTALL_FLAGS+=(--claude-code); fi
     if ask_yn "install codex?" y; then INSTALL_FLAGS+=(--codex); fi
+    if ask_yn "install Antigravity CLI (agy)?" y; then INSTALL_FLAGS+=(--agy); fi
     if ask_yn "install python pkgs?" y; then INSTALL_FLAGS+=(--python3); fi
     if ask_yn "install gh extensions?" y; then INSTALL_FLAGS+=(--gh-ext); fi
     if [[ "$OS" == "Mac" ]]; then

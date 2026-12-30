@@ -36,6 +36,7 @@ OPTIONS:
         --skhd              skhd dotfiles link
         --aerospace         aerospace dotfiles link
         --codex             link codex profile, instructions and skills
+        --agy               link Antigravity CLI settings and instructions
         --claude            claude dotfiles link
         --ssh               ssh config file copy
         --bash              bash profile link (not recommend)
@@ -44,6 +45,8 @@ OPTIONS:
 '
 
 XDG_CONFIG_HOME="${HOME}/.config"
+agy_settings="$HOME/.gemini/antigravity-cli/dotfiles.json"
+agy_instructions="$HOME/.gemini/config/AGENTS.md"
 codex_home=${CODEX_HOME:-"$HOME/.codex"}
 codex_files=(dotfiles.toml AGENTS.md)
 for skill in codex/skills/*/SKILL.md; do
@@ -107,6 +110,21 @@ remove_link() {
         fi
     fi
 }
+remove_managed_link() {
+    local src=$1 dest=$2
+    if [[ -L "$dest" && "$(readlink "$dest")" == "$src" ]] ||
+        { $rm_flag && [[ -e "$dest" && ! -L "$dest" && ! "$dest" -ef "$src" ]] && diff -qr "$src" "$dest" > /dev/null; }; then
+        remove_link "$dest"
+    fi
+}
+link_agent_file() {
+    local src=$1 dest=$2
+    if $cp_flag && [[ -L "$dest" || (-d "$dest" && ! -d "$src") ]]; then
+        print_warn "Skipping copy to incompatible destination: $dest"
+    else
+        create_link "$src" "$dest"
+    fi
+}
 do_link() {
     local name=$1 src=$2 dest=$3
     print_info "$name link start"
@@ -138,6 +156,7 @@ while :; do
         --skhd) tools+=(skhd) ;;
         --aerospace) tools+=(aerospace) ;;
         --codex) tools+=(codex) ;;
+        --agy) tools+=(agy) ;;
         --claude) tools+=(claude) ;;
         --)
             shift
@@ -179,12 +198,11 @@ if $unlink_flag || $rm_flag; then
         for file in "${codex_files[@]}"; do
             dest="$codex_home/$file"
             src="$PWD/codex/${file/#dotfiles.toml/config.toml}"
-            if [[ -L "$dest" && "$(readlink "$dest")" == "$src" ]] ||
-                { $rm_flag && [[ -e "$dest" && ! -L "$dest" ]] && diff -qr "$src" "$dest" > /dev/null; }; then
-                remove_link "$dest"
-            fi
+            remove_managed_link "$src" "$dest"
         done
     fi
+    remove_managed_link "$PWD/agy/settings.json" "$agy_settings"
+    remove_managed_link "$PWD/codex/AGENTS.md" "$agy_instructions"
 
     # $XDG_CONFIG_HOME/dotfiles
     for target in git zsh sheldon tmux alacritty vim nvim yabai skhd aerospace; do
@@ -303,13 +321,23 @@ if has_tool codex; then
     for file in "${codex_files[@]}"; do
         src="$PWD/codex/${file/#dotfiles.toml/config.toml}"
         dest="$codex_home/$file"
-        if $cp_flag && [[ -L "$dest" || (-d "$dest" && ! -d "$src") ]]; then
-            print_warn "Skipping copy to incompatible destination: $file"
-        else
-            create_link "$src" "$dest"
-        fi
+        link_agent_file "$src" "$dest"
     done
     print_info "codex link done"
+fi
+
+if has_tool agy; then
+    if [[ "$HOME/.gemini/antigravity-cli/settings.json" -ef "$PWD/agy/settings.json" ]]; then
+        print_error "Keep Antigravity CLI runtime settings outside the repository"
+        exit 1
+    fi
+    mkdir -p "${agy_settings%/*}" "${agy_instructions%/*}"
+    link_agent_file "$PWD/agy/settings.json" "$agy_settings"
+    if [[ -e "$agy_instructions" || -L "$agy_instructions" ]]; then
+        print_info "Keeping existing Antigravity instructions"
+    else
+        create_link "$PWD/codex/AGENTS.md" "$agy_instructions"
+    fi
 fi
 
 # claude

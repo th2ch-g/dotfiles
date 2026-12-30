@@ -45,7 +45,7 @@ Must be run from the repository root. Links individual tool configs via flags:
 Installs tools and packages. Must be run from the repository root.
 
 ```bash
-./install.sh                              # full install for current OS (Mac/Linux defaults)
+./install.sh --agy                        # install or update Antigravity CLI
 ./install.sh --pixi --uv --python3        # selective: install only specified tools
 ./install.sh --pixi --pixi-pkgs --cargo --cargo-pkgs
 ```
@@ -61,6 +61,7 @@ Flags for tool installers (`install_scripts/`):
 | `--warpd`          | warpd (Mac only)    |
 | `--claude-code`    | claude-code         |
 | `--codex`          | codex               |
+| `--agy`            | Antigravity CLI     |
 | `--opencode`       | opencode            |
 | `--password-store` | password-store      |
 | `--llama-cpp`      | llama.cpp (`llama`) |
@@ -93,6 +94,8 @@ Flags for package runners (`*/run.sh`):
 | `--bash`      | `bash/.bash_profile` | `~/.bash_profile` (not recommended)                  |
 | `--claude`    | `claude/`            | `~/.claude/`                                         |
 | `--codex`     | `codex/`             | `~/.codex/` (individual links, see below)            |
+| `--agy`       | `agy/settings.json`  | `~/.gemini/antigravity-cli/dotfiles.json`            |
+| `--agy`       | `codex/AGENTS.md`    | `~/.gemini/config/AGENTS.md` (if absent)             |
 | `--ssh`       | `ssh/config`         | `~/.ssh/config` (copy, not link)                     |
 
 ## Architecture
@@ -178,6 +181,11 @@ Flags for package runners (`*/run.sh`):
   Zsh uses `jaq` to update the local `dotfiles` profile when the source changes.
   Codex writes trust to the active profile, so never link `config.toml` or
   `dotfiles.config.toml` in the Codex home to the repository.
+- `setup.sh --agy` installs or updates Antigravity CLI. Run `link.sh --agy`
+  separately or select it in `--profile customize`. Zsh passes `dotfiles.json`
+  via `--settings` for sessions unless an explicit `--settings` is present.
+  Keep `~/.gemini/antigravity-cli/settings.json` local because the CLI saves
+  workspace trust and permissions there.
 - `link.sh --neovim` runs `nvim --headless "+Lazy! update"` (with `VIM_AI=1`
   so AI plugins are included) right after linking, so it may update plugins
   and rewrite `nvim/lazy-lock.json` as a side effect.
@@ -218,7 +226,7 @@ Flags for package runners (`*/run.sh`):
 - All scripts source `lib/utils.sh` via `$DOTFILES_DIR`; re-running is safe
   (idempotency checks built in)
 - Tools with a first-party self-update (pixi, uv, cargo/rustup, claude-code,
-  codex, opencode) and brew self-update when already installed instead of
+  codex, agy, opencode) and brew self-update when already installed instead of
   skipping; source-build / pinned-binary tools (warpd, password-store)
   still skip.
 - `brew/run.sh` — Homebrew package list

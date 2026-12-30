@@ -1,0 +1,14 @@
+{
+  "enableTerminalSandbox": true,
+  "altScreenMode": "always",
+  "colorScheme": "dark",
+  "verbosity": "low",
+  "notifications": true,
+  "usageIndicators": ["context", "quota", "reset"],
+  "pickerGrouping": "grouped",
+  "showFeedbackSurvey": false,
+  "showTips": false,
+  "voice": {
+    "voiceMode": "dictation"
+  }
+}

@@ -36,6 +36,7 @@ OPTIONS:
         --warpd         install warpd (Mac only)
         --claude-code   install claude-code
         --codex         install codex
+        --agy           install Google Antigravity CLI
         --opencode      install opencode
         --password-store install password-store
         --llama-cpp     install llama.cpp (llama)
@@ -66,6 +67,7 @@ do_cargo_pkgs=0
 do_warpd=0
 do_claude_code=0
 do_codex=0
+do_agy=0
 do_opencode=0
 do_python3=0
 do_gh_ext=0
@@ -110,6 +112,9 @@ while :; do
             ;;
         --codex)
             do_codex=1
+            ;;
+        --agy)
+            do_agy=1
             ;;
         --opencode)
             do_opencode=1
@@ -221,6 +226,8 @@ fi
 
 # codex
 [[ $do_codex -eq 1 ]] && install_script codex
+
+[[ $do_agy -eq 1 ]] && install_script agy
 
 # opencode
 [[ $do_opencode -eq 1 ]] && install_script opencode
