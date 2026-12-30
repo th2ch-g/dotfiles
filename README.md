@@ -67,8 +67,8 @@ Open a new shell with the dotfiles Zsh configuration and run `agy` to sign in.
 The `full` and `standard` profiles install the CLI. Linking is optional.
 Zsh passes [agy/settings.json](agy/settings.json) via `--settings` for full-screen
 dark mode, usage indicators, notifications, and sandboxed commands where supported.
-The link step also shares Codex's Japanese response instructions with Antigravity
-if it has no existing `~/.gemini/config/AGENTS.md`. Workspace trust stays local.
+The script links [agy/AGENTS.md](agy/AGENTS.md) to `~/.gemini/config/AGENTS.md`
+and preserves existing local instructions. Workspace trust stays local.
 
 ### For me
 

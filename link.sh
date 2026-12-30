@@ -202,7 +202,7 @@ if $unlink_flag || $rm_flag; then
         done
     fi
     remove_managed_link "$PWD/agy/settings.json" "$agy_settings"
-    remove_managed_link "$PWD/codex/AGENTS.md" "$agy_instructions"
+    remove_managed_link "$PWD/agy/AGENTS.md" "$agy_instructions"
 
     # $XDG_CONFIG_HOME/dotfiles
     for target in git zsh sheldon tmux alacritty vim nvim yabai skhd aerospace; do
@@ -333,10 +333,13 @@ if has_tool agy; then
     fi
     mkdir -p "${agy_settings%/*}" "${agy_instructions%/*}"
     link_agent_file "$PWD/agy/settings.json" "$agy_settings"
+    if [[ -L "$agy_instructions" && "$(readlink "$agy_instructions")" == "$PWD/codex/AGENTS.md" ]]; then
+        unlink "$agy_instructions"
+    fi
     if [[ -e "$agy_instructions" || -L "$agy_instructions" ]]; then
         print_info "Keeping existing Antigravity instructions"
     else
-        create_link "$PWD/codex/AGENTS.md" "$agy_instructions"
+        create_link "$PWD/agy/AGENTS.md" "$agy_instructions"
     fi
 fi
 

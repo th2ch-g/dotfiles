@@ -253,13 +253,15 @@ alias wget="wget --hsts-file=$XDG_CONFIG_HOME/wget-hsts"
 alias c="claude"
 alias x="codex"
 
-agy() {
-    local shared=$HOME/.gemini/antigravity-cli/dotfiles.json
-    if [[ -f $shared && ( $# == 0 || $1 == -* ) ]] && (( ! ${argv[(I)(--settings|--settings=*)]} )); then
-        set -- --settings "$shared" "$@"
-    fi
-    command agy "$@"
-}
+if (( $+commands[agy] )) && [[ -f $HOME/.gemini/antigravity-cli/dotfiles.json ]]; then
+    agy() {
+        local shared=$HOME/.gemini/antigravity-cli/dotfiles.json
+        if [[ -f $shared && ( $# == 0 || $1 == -* ) ]] && (( ! ${argv[(I)(--settings|--settings=*)]} )); then
+            set -- --settings "$shared" "$@"
+        fi
+        command agy "$@"
+    }
+fi
 
 codex() {
     local dir=${CODEX_HOME:-$HOME/.codex}

@@ -95,7 +95,7 @@ Flags for package runners (`*/run.sh`):
 | `--claude`    | `claude/`            | `~/.claude/`                                         |
 | `--codex`     | `codex/`             | `~/.codex/` (individual links, see below)            |
 | `--agy`       | `agy/settings.json`  | `~/.gemini/antigravity-cli/dotfiles.json`            |
-| `--agy`       | `codex/AGENTS.md`    | `~/.gemini/config/AGENTS.md` (if absent)             |
+| `--agy`       | `agy/AGENTS.md`      | `~/.gemini/config/AGENTS.md` (if absent)             |
 | `--ssh`       | `ssh/config`         | `~/.ssh/config` (copy, not link)                     |
 
 ## Architecture
@@ -182,7 +182,8 @@ Flags for package runners (`*/run.sh`):
   Codex writes trust to the active profile, so never link `config.toml` or
   `dotfiles.config.toml` in the Codex home to the repository.
 - `setup.sh --agy` installs or updates Antigravity CLI. Run `link.sh --agy`
-  separately or select it in `--profile customize`. Zsh passes `dotfiles.json`
+  separately or select it in `--profile customize`. If Zsh starts with both the
+  CLI and shared settings available, its `agy` function passes `dotfiles.json`
   via `--settings` for sessions unless an explicit `--settings` is present.
   Keep `~/.gemini/antigravity-cli/settings.json` local because the CLI saves
   workspace trust and permissions there.
