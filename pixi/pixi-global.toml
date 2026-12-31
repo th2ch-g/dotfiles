@@ -70,10 +70,10 @@ exposed = { htop = "htop" }
 # dependencies = { rclone = "*" }
 # exposed = { rclone = "rclone" }
 
-[envs.tor]
-channels = ["conda-forge"]
-dependencies = { tor = "*" }
-exposed = { tor = "tor" }
+# [envs.tor]
+# channels = ["conda-forge"]
+# dependencies = { tor = "*" }
+# exposed = { tor = "tor" }
 
 [envs.typst]
 channels = ["conda-forge"]
