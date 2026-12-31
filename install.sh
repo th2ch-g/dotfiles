@@ -43,12 +43,10 @@ OPTIONS:
         --claude-code   install claude-code
         --codex         install codex
         --agy           install Google Antigravity CLI
-        --opencode      install opencode
-        --password-store install password-store
-        --llama-cpp     install llama.cpp (llama)
         --python3       install python packages
         --gh-ext        install gh extensions
-        --macos         configure macOS settings including Google Japanese Input (Mac only)
+        --macos         apply macOS defaults and system settings
+        --dockutil      remove all Dock items and rebuild the Dock (Mac only)
         --google-ime    enable and select Hiragana (Google) on macOS
         --iterm2        configure iTerm2 (Mac only)
 '
@@ -80,8 +78,8 @@ while [[ $# -gt 0 ]]; do
         -j*) set_jobs "${1#-j}" ;;
         --jobs=*) set_jobs "${1#*=}" ;;
         --pixi | --pixi-pkgs | --uv | --brew | --brew-pkgs | --cargo | --cargo-pkgs | \
-            --warpd | --claude-code | --codex | --agy | --opencode | --python3 | --gh-ext | \
-            --macos | --google-ime | --iterm2 | --password-store | --llama-cpp)
+            --warpd | --claude-code | --codex | --agy | --python3 | --gh-ext | \
+            --macos | --dockutil | --google-ime | --iterm2)
             INSTALL_FLAGS+=("$1")
             ;;
         --) break ;;
@@ -108,10 +106,7 @@ tool=${INSTALL_FLAGS[0]#--}
 case "$tool" in
     pixi-pkgs | brew-pkgs | cargo-pkgs) cd "${tool%-pkgs}" ;;
     python3 | gh-ext | iterm2) cd "$tool" ;;
-    macos)
-        cd macos
-        exec ./run.sh --dockutil --google-ime
-        ;;
+    macos | dockutil | google-ime) exec ./macos/run.sh "--$tool" ;;
     *)
         cd "$TOOLS"
         exec "$INSTALL_SCRIPTS/$tool.sh"

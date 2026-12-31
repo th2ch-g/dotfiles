@@ -38,8 +38,9 @@ curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | ba
 - Profiles: `full` (everything for this machine), `standard` (core tools),
   `guest` (link-only), `customize` (toggle each component), or
   [`update`](#update) (existing components).
-- On macOS, `full` includes [`--google-ime`](macos/README.md#google-japanese-input)
-  and `customize` recommends it. Use `--llama-cpp` explicitly to install llama.cpp.
+- On macOS, `full` selects [`--macos`, `--dockutil` and `--google-ime`](macos/README.md).
+  **`--dockutil` replaces all Dock items.** Use `customize` to select each
+  independently.
 - Prerequisites: missing `git` / `zsh` / `unzip` can be installed on the spot
   after a confirmation prompt (Linux: apt/dnf/pacman/zypper/apk via sudo;
   macOS: `xcode-select --install`).
@@ -106,7 +107,7 @@ cd ${HOME}/works && \
 git clone https://github.com/th2ch-g/dotfiles.git && \
 cd ./dotfiles && \
 ./link.sh --zsh && \
-./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --brew --brew-pkgs --warpd --claude-code --codex --agy --python3 --gh-ext --iterm2 --macos --google-ime && \
+./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --brew --brew-pkgs --warpd --claude-code --codex --agy --python3 --gh-ext --iterm2 --macos --dockutil --google-ime && \
 ./link.sh --git --tmux --vim --neovim --ssh --aerospace && \
 git remote set-url origin git@github.com:th2ch-g/dotfiles.git && \
 make setup
@@ -219,9 +220,8 @@ alone.
 - Installed CLIs and packages are detected automatically. Only installed entries
   in the Pixi, Homebrew, Cargo, uv and GitHub CLI lists are selected. The
   update skips plugin setup, MCP registration, macOS defaults and cleanup.
-- Fixed releases of warpd and password-store require a recognized older
-  installation. Existing warpd installations without a dotfiles receipt are
-  skipped. A warpd upgrade requires sudo.
+- Upgrading warpd requires sudo and a matching dotfiles receipt for an older
+  version.
 - Component flags cannot be combined with `update`. A failed task stops new
   work. The final summary lists failures and skipped tasks.
 

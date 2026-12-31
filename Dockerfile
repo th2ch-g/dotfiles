@@ -50,8 +50,7 @@ RUN ./install.sh \
         --uv \
         --claude-code
         # Skipped in the container image:
-        # --brew --brew-pkgs --macos --iterm2 --warpd  # macOS only
-        # --password-store  # no conda-forge package
+        # --brew --brew-pkgs --macos --dockutil --google-ime --iterm2 --warpd  # macOS only
         # --cargo-pkgs  # takes too long
 
 # copy remain

@@ -151,16 +151,6 @@ older_version() {
     }'
 }
 
-# Create a symlink in $BIN (force, so re-runs are safe).
-# Usage: ensure_bin /path/to/binary
-ensure_bin() {
-    local src="$1"
-    local bin_dir="${BIN:-$HOME/works/bin}"
-    mkdir -p "$bin_dir"
-    ln -sf "$src" "$bin_dir/"
-    print_info "linked $(basename "$src") -> $bin_dir"
-}
-
 set_jobs() {
     if [[ ! "$1" =~ ^[1-9][0-9]*$ || "${#1}" -gt 9 ]]; then
         print_error "--jobs requires a positive integer (1-999999999)"

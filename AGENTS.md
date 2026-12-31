@@ -31,8 +31,8 @@ component flags. Git checkouts run `git pull --ff-only` before loading
 and skips plugin, MCP, developer and macOS setup. `lib/update_packages.sh`
 intersects managed lists with installed packages. Keep destructive sync and
 cleanup commands out of this path. CLI updates propagate failures to the final
-summary. Pinned upgrades require a versioned pass link or a matching warpd
-receipt under the local XDG state directory.
+summary. Upgrading warpd requires a matching receipt under the local XDG
+state directory.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | bash
@@ -77,20 +77,16 @@ Installs tools and packages. Must be run from the repository root.
 
 Flags for tool installers (`install_scripts/`):
 
-| Flag               | Tool                |
-| ------------------ | ------------------- |
-| `--pixi`           | pixi                |
-| `--uv`             | uv                  |
-| `--brew`           | Homebrew (Mac only) |
-| `--cargo`          | Rust toolchain      |
-| `--warpd`          | warpd (Mac only)    |
-| `--google-ime`     | Google IME (Mac)    |
-| `--claude-code`    | claude-code         |
-| `--codex`          | codex               |
-| `--agy`            | Antigravity CLI     |
-| `--opencode`       | opencode            |
-| `--password-store` | password-store      |
-| `--llama-cpp`      | llama.cpp (`llama`) |
+| Flag            | Tool                |
+| --------------- | ------------------- |
+| `--pixi`        | pixi                |
+| `--uv`          | uv                  |
+| `--brew`        | Homebrew (Mac only) |
+| `--cargo`       | Rust toolchain      |
+| `--warpd`       | warpd (Mac only)    |
+| `--claude-code` | claude-code         |
+| `--codex`       | codex               |
+| `--agy`         | Antigravity CLI     |
 
 Flags for package runners (`*/run.sh`):
 
@@ -102,6 +98,8 @@ Flags for package runners (`*/run.sh`):
 | `--python3`    | install Python packages              |
 | `--gh-ext`     | install gh extensions                |
 | `--macos`      | configure macOS settings (Mac only)  |
+| `--dockutil`   | rebuild the Dock (Mac only)          |
+| `--google-ime` | enable Google Japanese Input (Mac)   |
 | `--iterm2`     | configure iTerm2 (Mac only)          |
 
 ## Symlink Targets
@@ -173,8 +171,6 @@ Flags for package runners (`*/run.sh`):
   - `update_if_installed <cmd> <update-cmd...>` — if already installed, run
     the self-update command. Failures warn during install and fail the task
     under the update profile.
-  - `ensure_bin <path>` — `ln -sf` binary into `$BIN`
-    (default: `$HOME/works/bin`)
   - `detect_nproc` — cross-platform CPU count
     (macOS: `sysctl -n hw.ncpu`, Linux: `nproc`)
 - `lib/check_sorted.sh` — used by the pre-commit sort hooks to verify
@@ -226,15 +222,16 @@ Flags for package runners (`*/run.sh`):
 - `claude/plugins/cache/` contains vendored plugin cache data; treat it as
   external snapshot data unless the task explicitly targets plugin cache
   updates.
-- `install.sh --macos` passes `--dockutil --google-ime` to `macos/run.sh`, which
-  **destructively rebuilds the Dock** (removes all items, then re-adds a
+- `macos/run.sh`, `setup.sh` and `install.sh` accept `--macos`, `--dockutil`
+  and `--google-ime` independently. The macOS `full` profile selects all three.
+  `--macos` applies system settings. `--dockutil` **rebuilds the Dock**
+  (removes all items, then re-adds a
   fixed set: System Settings, Chrome, Slack, iTerm, Docker, XQuartz, Desktop,
   Downloads) when `dockutil` is installed; otherwise it warns and skips.
-- `brew/Brewfile` installs Google Japanese Input. Both `setup.sh` and `install.sh`
-  accept `--google-ime` to enable it on its own. On macOS, `full` includes
-  `--google-ime` and `customize` recommends it. Run the helper only once,
-  after `--brew-pkgs` if selected. Use `swift macos/google-ime.swift` to check
-  the exit status directly.
+- `brew/Brewfile` installs Google Japanese Input. On macOS, `customize`
+  recommends enabling it with `--google-ime`.
+  Run the helper only once, after `--brew-pkgs` if selected. Use
+  `swift macos/google-ime.swift` to check the exit status directly.
   On macOS 15.6, writing `AppleEnabledInputSources` does not enable the IME.
   The helper adds Hiragana (Google) through System Settings using Accessibility
   (Japanese or English UI), then selects and verifies it via the Text Input
@@ -245,14 +242,10 @@ Flags for package runners (`*/run.sh`):
 
 - `install_scripts/*.sh` — individual tool installers
   (invoked by `install.sh`)
-- Built tools are symlinked into `$BIN` (`$HOME/works/bin`); sources are
-  extracted to `$TOOLS` (`$HOME/works/tools`)
 - All scripts source `lib/utils.sh` via `$DOTFILES_DIR`; re-running is safe
   (idempotency checks built in)
-- Tools with a first-party self-update (pixi, uv, cargo/rustup, claude-code,
-  codex, agy, opencode) and brew self-update when already installed instead of
-  skipping; source-build / pinned-binary tools (warpd, password-store)
-  still skip.
+- Installed copies of pixi, uv, cargo/rustup, claude-code, codex, agy and
+  brew self-update. The warpd installer skips existing installations.
 - `brew/run.sh` — Homebrew package list
 - `cargo/run.sh` — installs cargo packages from `cargo/list.yaml`
   (minimal yq-free YAML reader; use `--cargo-pkgs` flag)
@@ -264,27 +257,7 @@ Flags for package runners (`*/run.sh`):
   Tools formerly built from source (git, vim, nvim, tmux, zsh, less,
   imagemagick, autoconf, cmake, node) and fzf now come from conda-forge via
   pixi, along with several CLIs moved off Homebrew (wget, gh, tor, typst,
-  htop, vhs). Local LLM inference is **not** here — `llama.cpp` moved to
-  `install_scripts/llama-cpp.sh` (see below) because a shared manifest cannot
-  express a per-machine accelerator build pin.
-- `install_scripts/llama-cpp.sh` — opt in with `--llama-cpp`. It pipes the
-  upstream installer
-  (`curl -fsSL https://llama.app/install.sh | sh`,
-  source: `ggml-org/llama-install.sh`) which probes the machine
-  (Metal / CUDA / ROCm / Vulkan / CPU) and installs a single unified binary at
-  `~/.llama-app/llama`, copied to `~/.local/bin/llama` (on PATH via
-  `zsh/.zshenv`). This is the one tool that ignores the `$TOOLS/<name>`
-  convention — the installer hardcodes those paths with no override env var.
-  The old per-tool binaries are subcommands now: `llama serve` (was
-  `llama-server`, default port 8080), `llama cli`, `llama bench`,
-  `llama quantize`, plus `llama download` / `llama update`. It replaced
-  ollama, so there is no model registry and no background service — pass a
-  GGUF explicitly (`llama serve -m model.gguf` or `-hf <user>/<model>`).
-  Re-running the script is the update path (the installer wipes
-  `~/.llama-app` and refetches), so it deliberately skips
-  `update_if_installed`. macOS has **no CPU fallback** — only Apple silicon
-  (M1–M5 / A18) Metal builds exist — so the script warns and exits 0 instead
-  of aborting the rest of `install.sh`.
+  htop, vhs).
 
 ## Local Customization Pattern
 

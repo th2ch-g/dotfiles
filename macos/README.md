@@ -1,16 +1,22 @@
 # macOS
 
-Apply macOS `defaults` (Dock, keyboard, trackpad, screenshots, sound, etc.).
-The `--dockutil` flag additionally rebuilds the Dock via `dockutil`; install
-it first (`brew "dockutil"`) and keep Homebrew on `PATH`.
+Choose any combination of these flags in `macos/run.sh`, `install.sh`, or
+`setup.sh`. Running `macos/run.sh` without flags prints help.
+
+- `--macos` applies system settings, including Dock position and auto-hide,
+  keyboard, trackpad, screenshots, and sound. Some commands require sudo.
+- `--dockutil` **removes all Dock items** and adds the configured apps and
+  folders. It requires `dockutil` on `PATH`.
+- `--google-ime` enables and selects Hiragana (Google).
+
+The macOS `full` profile selects all three. The `customize` profile prompts
+for each separately and recommends Google Japanese Input.
 
 ```bash
-export PATH="/opt/homebrew/bin:$PATH"
-./run.sh --dockutil
+./macos/run.sh --macos
+./macos/run.sh --macos --google-ime
+./macos/run.sh --macos --dockutil --google-ime
 ```
-
-Both `./setup.sh --macos` and `./install.sh --macos` pass `--dockutil --google-ime`
-to this script. The macOS `full` profile includes this step.
 
 ## Google Japanese Input
 
@@ -33,6 +39,5 @@ System Settings > Keyboard > Input Sources > Edit.
 Once enabled, the helper uses the Text Input Sources API to select and verify
 Hiragana without opening System Settings. Existing input sources are preserved.
 
-`./macos/run.sh --google-ime` also applies the other macOS defaults. IME failures
-warn and allow setup to continue. If a fresh install is unavailable, restart
-the Mac and retry `./install.sh --google-ime`.
+IME failures warn and allow setup to continue. If a fresh install is
+unavailable, restart the Mac and retry `./install.sh --google-ime`.

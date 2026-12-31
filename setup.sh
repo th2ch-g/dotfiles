@@ -304,14 +304,12 @@ OPTIONS:
         --claude-code   claude-code
         --codex         codex
         --agy           Google Antigravity CLI
-        --opencode      opencode
         --python3       python packages
         --gh-ext        gh extensions
-        --macos         macOS settings including Google Japanese Input (Mac only)
+        --macos         apply macOS defaults and system settings
+        --dockutil      remove all Dock items and rebuild the Dock (Mac only)
         --google-ime    enable and select Hiragana (Google) on macOS
         --iterm2        iTerm2 (Mac only)
-        --password-store  password-store
-        --llama-cpp     llama.cpp (llama)
 
 ENVIRONMENT (lower precedence than flags):
     SETUP_PROFILE=full|standard|guest|update   SETUP_FETCH=https|ssh|zip   SETUP_DIR=/path
@@ -443,8 +441,8 @@ parse_args() {
                 ;;
             # install.sh passthrough toggles
             --pixi | --pixi-pkgs | --uv | --brew | --brew-pkgs | --cargo | --cargo-pkgs | \
-                --warpd | --claude-code | --codex | --agy | --opencode | --python3 | --gh-ext | --macos | \
-                --google-ime | --iterm2 | --password-store | --llama-cpp)
+                --warpd | --claude-code | --codex | --agy | --python3 | --gh-ext | \
+                --macos | --dockutil | --google-ime | --iterm2)
                 FLAG_INSTALL_FLAGS+=("$1")
                 HAVE_COMPONENT_FLAGS=1
                 ;;
@@ -675,7 +673,7 @@ build_full() {
         INSTALL_FLAGS=(
             --pixi --pixi-pkgs --uv --cargo --cargo-pkgs
             --brew --brew-pkgs --warpd --claude-code --codex --agy
-            --python3 --gh-ext --iterm2 --macos --google-ime
+            --python3 --gh-ext --iterm2 --macos --dockutil --google-ime
         )
     else
         INSTALL_FLAGS=(
@@ -740,13 +738,10 @@ customize() {
         if ask_yn "install Homebrew + pkgs?" y; then INSTALL_FLAGS+=(--brew --brew-pkgs); fi
         if ask_yn "install warpd?" n; then INSTALL_FLAGS+=(--warpd); fi
         if ask_yn "configure iTerm2?" n; then INSTALL_FLAGS+=(--iterm2); fi
-        if ask_yn "configure macOS defaults including Google Japanese Input?" n; then
-            INSTALL_FLAGS+=(--macos --google-ime)
-        elif ask_yn "enable Google Japanese Input only (--google-ime)?" y; then
-            INSTALL_FLAGS+=(--google-ime)
-        fi
+        if ask_yn "configure macOS defaults (--macos)?" n; then INSTALL_FLAGS+=(--macos); fi
+        if ask_yn "remove all Dock items and rebuild the Dock (--dockutil)?" n; then INSTALL_FLAGS+=(--dockutil); fi
+        if ask_yn "enable Google Japanese Input (--google-ime)?" y; then INSTALL_FLAGS+=(--google-ime); fi
     fi
-    if ask_yn "install password-store?" n; then INSTALL_FLAGS+=(--password-store); fi
 }
 
 build_selection() {

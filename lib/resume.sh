@@ -42,16 +42,8 @@ resume_task() {
     [[ -n "$checkpoint" && -f "$checkpoint/done-${id//\//_}" ]] || return 1
     # Update detection has already checked the current installation.
     case "$id" in
-        cli:* | pkg:* | install:macos | install:google-ime | install:iterm2) return 0 ;;
+        cli:* | pkg:* | install:macos | install:dockutil | install:google-ime | install:iterm2) return 0 ;;
         install:claude-code) cmd=claude ;;
-        install:llama-cpp)
-            [[ -x "$HOME/.local/bin/llama" ]]
-            return
-            ;;
-        install:password-store)
-            [[ -x "${BIN:-${WORKS:-$HOME/works}/bin}/pass" ]]
-            return
-            ;;
         install:*-pkgs | install:python3 | install:gh-ext)
             stamp=$(package_stamp "$id" 2> /dev/null) || return 1
             [[ "$stamp" == "$(< "$checkpoint/done-$id")" ]]

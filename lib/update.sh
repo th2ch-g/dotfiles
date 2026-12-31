@@ -168,7 +168,7 @@ inspect_configs() {
 
 inspect_tools() {
     local cmd installer
-    for cmd in pixi uv brew cargo claude codex agy opencode; do
+    for cmd in pixi uv brew cargo claude codex agy; do
         need_cmd "$cmd" || continue
         [[ "$cmd" != brew || "$OS" == Mac ]] || continue
         [[ "$cmd" != cargo ]] || need_cmd rustup || continue
@@ -176,16 +176,9 @@ inspect_tools() {
         [[ "$cmd" != claude ]] || installer=claude-code
         queue_cli "$cmd" env DOTFILES_UPDATE_ONLY=1 "./install_scripts/$installer.sh"
     done
-    if [[ -x "$HOME/.llama-app/llama" && -x "$HOME/.local/bin/llama" && ! -L "$HOME/.local/bin/llama" ]] &&
-        cmp -s "$HOME/.llama-app/llama" "$HOME/.local/bin/llama"; then
-        queue_cli "llama.cpp" env DOTFILES_UPDATE_ONLY=1 ./install_scripts/llama-cpp.sh
+    if [[ "$OS" == Mac ]] && ./install_scripts/warpd.sh --check-update; then
+        queue_cli warpd env NONINTERACTIVE="$NONINTERACTIVE" ./install_scripts/warpd.sh --update-only
     fi
-    for installer in warpd password-store; do
-        [[ "$installer" != warpd || "$OS" == Mac ]] || continue
-        if "./install_scripts/$installer.sh" --check-update; then
-            queue_cli "$installer" env NONINTERACTIVE="$NONINTERACTIVE" "./install_scripts/$installer.sh" --update-only
-        fi
-    done
 }
 
 run_update() {
