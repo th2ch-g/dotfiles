@@ -2,6 +2,11 @@
 source ./lib/progress.sh
 source ./lib/resume.sh
 
+# Use the same search path for component selection and execution.
+: "${TOOLS:=${WORKS:-$HOME/works}/tools}" "${BIN:=${WORKS:-$HOME/works}/bin}"
+export PATH="$PATH:$HOME/.local/bin:$BIN:${PIXI_HOME:-$TOOLS/pixi}/bin:$HOME/.pixi/bin:${CARGO_HOME:-$TOOLS/rust/cargo}/bin:$HOME/.cargo/bin"
+if [[ "$OS" == Mac ]]; then export PATH="$PATH:/opt/homebrew/bin"; fi
+
 task_ids=()
 task_labels=()
 task_needs=()
@@ -74,7 +79,13 @@ queue_components() {
         fi
     done
 
-    for flag in "${INSTALL_FLAGS[@]}"; do
+    queue_installs "$base" "${INSTALL_FLAGS[@]}"
+}
+
+queue_installs() {
+    local base=$1 flag tool needs mode
+    shift
+    for flag in "$@"; do
         tool=${flag#--}
         needs=$base
         mode=normal
@@ -193,9 +204,6 @@ run_tasks() {
     local done_count=0 failed=0 skipped=0 live=0 drawn=0 frame=0 task_dir checkpoint=""
     local rows cols resized=0 interactive_display=0 DOTFILES_CHECKPOINT=""
     local fail_fast=${2:-1} launched
-    local tools_dir=${TOOLS:-${WORKS:-$HOME/works}/tools}
-    export PATH="$PATH:$HOME/.local/bin:${BIN:-${WORKS:-$HOME/works}/bin}:${PIXI_HOME:-$tools_dir/pixi}/bin:$HOME/.pixi/bin:${CARGO_HOME:-$tools_dir/rust/cargo}/bin:$HOME/.cargo/bin"
-    if [[ "$OS" == Mac ]]; then export PATH="$PATH:/opt/homebrew/bin"; fi
     if [[ -z "$JOBS" ]]; then
         JOBS=$(detect_nproc 2> /dev/null || echo 1)
         [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || JOBS=1
@@ -213,11 +221,7 @@ run_tasks() {
     progress_init
     prepare_resume
     for i in "${!task_ids[@]}"; do
-        if [[ "${task_modes[i]}" == failed ]]; then
-            task_starts[i]=$SECONDS
-            task_finish "$i" "${task_args[task_offsets[i]]}"
-            continue
-        elif [[ "${task_modes[i]}" == skip ]]; then
+        if [[ "${task_modes[i]}" == skip ]]; then
             task_labels[i]+=" (Mac only)"
         elif resume_task "$i"; then
             task_modes[i]=skip

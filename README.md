@@ -37,7 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | ba
   the "without git" path).
 - Profiles: `full` (everything for this machine), `standard` (core tools),
   `guest` (link-only), `customize` (toggle each component), or
-  [`update`](#update) (existing components).
+  [`update`](#update) (installed tools and package sync).
 - On macOS, `full` selects [`--macos`, `--dockutil` and `--google-ime`](macos/README.md).
   **`--dockutil` replaces all Dock items.** Use `customize` to select each
   independently.
@@ -222,15 +222,20 @@ alone.
 - Existing links follow the checkout. Copies from `link.sh --cp` and the SSH
   config are updated when they match a known version in the local Git history.
   Other files require individual confirmation and are kept in non-interactive
-  runs. New files and Codex skills follow the detected installation method.
-- Installed CLIs and packages are detected automatically. Only installed entries
-  in the Pixi, Homebrew, Cargo, uv and GitHub CLI lists are selected. The
-  update skips plugin setup, MCP registration, macOS defaults and cleanup.
+  runs. New files and skills for Codex and Antigravity follow the detected
+  installation method.
+- Installed CLIs and package managers select the same `install.sh` components
+  as other profiles. Each manager runs its usual `run.sh` on the full list,
+  including missing entries. Cargo and uv install listed tools. GitHub CLI
+  installs listed extensions and upgrades all installed extensions.
+- **Sync can remove local packages without prompting.** [Pixi](pixi/README.md)
+  prunes global environments outside its manifest. On macOS,
+  [Homebrew](brew/README.md) removes packages outside the Brewfile.
+- The update skips plugin setup, MCP registration and macOS defaults.
 - Upgrading warpd requires sudo and a matching dotfiles receipt for an older
   version.
-- Component flags cannot be combined with `update`. If a package listing fails,
-  setup reports the failure and continues with other updates unless you pass
-  `--fail-fast`.
+- Component flags cannot be combined with `update`. Setup reports failed tasks
+  and continues with other updates unless you pass `--fail-fast`.
 
 ## Add release
 

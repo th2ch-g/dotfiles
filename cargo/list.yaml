@@ -8,7 +8,6 @@
 #   - url: <git-url>                 -> cargo install --git <url>
 #   - url: <git-url> + bin: <pkg>    -> cargo install --git <url> <pkg>
 #   - url: <git-url> + feature: <f>  -> cargo install --git <url> --features <f>
-#   previous_url matches an earlier Git source during updates only.
 packages:
   - crate: cargo-fuzz
     desc: Command line helpers for fuzzing
@@ -53,7 +52,6 @@ packages:
     bin: concal
     desc: Contribution calendar for local repository
   - url: https://github.com/zmactep/patinae
-    previous_url: https://github.com/zmactep/pymol-rs
     bin: patinae
     desc: Molecular viewer formerly known as PyMOL-RS
   # - crate: nono-cli

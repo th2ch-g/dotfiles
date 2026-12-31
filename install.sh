@@ -33,10 +33,10 @@ OPTIONS:
     -h, --help          print help
     -j, --jobs N        concurrent tasks (default: up to 4, 1 for serial)
         --pixi          install pixi
-        --pixi-pkgs     install pixi global packages
+        --pixi-pkgs     sync pixi global packages and prune unlisted environments
         --uv            install uv
         --brew          install Homebrew (Mac only)
-        --brew-pkgs     install Homebrew packages (Mac only)
+        --brew-pkgs     sync Homebrew packages with cleanup (Mac only)
         --cargo         install Rust toolchain
         --cargo-pkgs    install cargo packages
         --warpd         install warpd (Mac only)

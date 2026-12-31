@@ -8,6 +8,7 @@ source "${DOTFILES_DIR:-$(cd "$(dirname "$0")/.." && pwd)}/lib/utils.sh"
 VERSION=1.3.5
 receipt="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/warpd"
 sudo_args=()
+if [[ "${DOTFILES_UPDATE_ONLY:-}" == 1 && $# == 0 ]]; then set -- --update-only; fi
 if [[ "${1:-}" == --check-update || "${1:-}" == --update-only ]]; then
     need_cmd warpd || exit 1
     [[ -f "$receipt" && "$(cksum "$(command -v warpd)")" == "$(< "$receipt")" ]] || exit 1

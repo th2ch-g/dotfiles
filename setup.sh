@@ -257,7 +257,7 @@ USAGE:
 EXAMPLE:
     ./setup.sh                                   fully interactive
     ./setup.sh --profile guest                   non-interactive profile
-    ./setup.sh --profile update                  update existing components only
+    ./setup.sh --profile update                  update installed tools and sync packages
     ./setup.sh --profile full --fetch ssh --yes  no prompts at all
     ./setup.sh --dir ~/dev/dotfiles              pre-seed dir, still interactive
     ./setup.sh --zsh --git --pixi --uv --yes     pick components directly (manual)
@@ -272,6 +272,7 @@ OPTIONS:
                         (customize is interactive-only; rejected without a tty)
                         update requires an existing checkout or extracted ZIP,
                         pulls Git with --ff-only and accepts no component toggles
+                        Pixi and Homebrew sync can remove unlisted items
         --fetch <m>     fetch method: https | ssh | zip (default https)
         --dir <path>    install directory (default ~/works/dotfiles)
 
@@ -297,10 +298,10 @@ OPTIONS:
 
     install passthrough (-> ./install.sh):
         --pixi          install pixi
-        --pixi-pkgs     pixi global packages
+        --pixi-pkgs     sync pixi global packages and prune unlisted environments
         --uv            install uv
         --brew          Homebrew (Mac only)
-        --brew-pkgs     Homebrew packages (Mac only)
+        --brew-pkgs     sync Homebrew packages with cleanup (Mac only)
         --cargo         Rust toolchain
         --cargo-pkgs    cargo packages
         --warpd         warpd (Mac only)
@@ -655,7 +656,7 @@ choose_profile() {
         printf '  2) standard   core tools (pixi, uv, cargo, claude-code, ...)\n'
         printf '  3) guest      link-only (zsh, vim, tmux, nvim)\n'
         printf '  4) customize  toggle each component\n'
-        printf '  5) update     update existing configurations and tools\n'
+        printf '  5) update     update existing configurations and tools, sync packages\n'
     } > "$TTY"
     prompt_read ans "> "
     case "$ans" in
@@ -722,7 +723,7 @@ customize() {
         if ask_yn "link skhd?" n; then LINK_TOOLS+=(--skhd); fi
     fi
     if ask_yn "link codex?" n; then LINK_TOOLS+=(--codex); fi
-    if ask_yn "link Antigravity CLI settings and instructions?" n; then LINK_TOOLS+=(--agy); fi
+    if ask_yn "link Antigravity CLI settings, instructions and skills?" n; then LINK_TOOLS+=(--agy); fi
     if ask_yn "link claude?" n; then LINK_TOOLS+=(--claude); fi
     if ask_yn "link bash profile? (not recommended)" n; then LINK_TOOLS+=(--bash); fi
 
@@ -805,6 +806,15 @@ run_steps() {
     run_tasks SETUP "$FAIL_FAST"
 }
 
+warn_package_cleanup() {
+    if [[ "$PROFILE" == update || " ${INSTALL_FLAGS[*]} " == *" --pixi-pkgs "* ]]; then
+        print_warn "Pixi sync removes global environments outside the manifest if Pixi is installed."
+    fi
+    if [[ "$OS" == Mac && ("$PROFILE" == update || " ${INSTALL_FLAGS[*]} " == *" --brew-pkgs "*) ]]; then
+        print_warn "Homebrew sync removes packages outside the Brewfile if Homebrew is installed."
+    fi
+}
+
 confirm_and_run() {
     if [[ "${#LINK_TOOLS[@]}" -eq 0 && "${#INSTALL_FLAGS[@]}" -eq 0 ]]; then
         print_warn "nothing selected, exiting"
@@ -818,6 +828,7 @@ confirm_and_run() {
     [[ "$DO_SETURL_SSH" -eq 1 ]] && printf '  remote  : git remote set-url origin (ssh)\n'
     [[ "$DO_MAKE_SETUP" -eq 1 ]] && printf '  hooks   : make setup\n'
     printf '\n'
+    warn_package_cleanup
 
     if [[ "$NONINTERACTIVE" -eq 0 ]]; then
         if ! ask_yn "proceed?" y; then
@@ -841,6 +852,7 @@ update_existing() {
     else
         print_info "using local files (no Git checkout)"
     fi
+    warn_package_cleanup
     if [[ "$NONINTERACTIVE" -eq 0 ]] && ! ask_yn "proceed?" y; then
         print_info "aborted"
         return 0

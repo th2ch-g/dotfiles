@@ -96,15 +96,15 @@ update_if_installed() {
 }
 
 each_cargo_package() {
-    local file=$1 visit=$2 key value extra crate="" url="" bin="" feature="" previous_url=""
+    local file=$1 visit=$2 key value extra crate="" url="" bin="" feature=""
     while read -r key value extra; do
         case "$key" in
             -)
                 [[ "$value" == crate: || "$value" == url: ]] || continue
                 if [[ -n "$crate$url" ]]; then
-                    "$visit" "$crate" "$url" "$bin" "$feature" "$previous_url"
+                    "$visit" "$crate" "$url" "$bin" "$feature"
                 fi
-                crate="" url="" bin="" feature="" previous_url=""
+                crate="" url="" bin="" feature=""
                 if [[ "$value" == crate: ]]; then
                     crate=${extra%%[[:space:]]*}
                 else
@@ -113,11 +113,10 @@ each_cargo_package() {
                 ;;
             bin:) bin=$value ;;
             feature:) feature=$value ;;
-            previous_url:) previous_url=$value ;;
         esac
     done < "$file"
     if [[ -n "$crate$url" ]]; then
-        "$visit" "$crate" "$url" "$bin" "$feature" "$previous_url"
+        "$visit" "$crate" "$url" "$bin" "$feature"
     fi
 }
 

@@ -1,11 +1,11 @@
 # brew
 
-Sync Homebrew to `Brewfile`: `brew bundle install --force-cleanup`
-installs/upgrades listed packages and **uninstalls anything not in
-`Brewfile`**. Invoked by `./install.sh --brew-pkgs` (Mac only).
+On macOS, `./install.sh --brew-pkgs` runs `brew/run.sh`. The `full` profile
+selects it by default. The `update` profile selects it when Homebrew is installed.
 
-`./setup.sh --profile update` skips this script. It runs `brew upgrade` only
-for installed entries active in `Brewfile`. Commented entries stay installed.
+`brew bundle install --force-cleanup` installs or upgrades listed packages and
+**removes unneeded packages without prompting**. Commenting out an entry makes
+it eligible for removal unless another package still needs it.
 
 ```bash
 ./run.sh

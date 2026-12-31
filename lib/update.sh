@@ -1,29 +1,13 @@
 # Sourced by setup.sh after resolving the checkout.
 source ./lib/utils.sh
 source ./lib/links.sh
-source ./lib/update_packages.sh
 
 queue_config() {
+    # shellcheck disable=SC2154
     local id="config:${#task_ids[@]}" label=$1
     shift
     task_add "$id" "$label" "" normal "$@"
     config_tasks+=" $id"
-}
-
-queue_cli() {
-    local name=$1 mode=normal
-    shift
-    [[ "$name" != warpd ]] || mode=terminal
-    task_add "cli:$name" "$name" "$config_tasks" "$mode" "$@"
-}
-
-update_failed() {
-    local rc=$?
-    if ((FAIL_FAST)); then
-        print_error "$1 failed"
-        return "$rc"
-    fi
-    task_add "inspect:${#task_ids[@]}" "$1" "" failed "$rc"
 }
 
 known_copy() {
@@ -91,7 +75,7 @@ place_config() {
 inspect_target() {
     local src=${1%/} dest=$2 file out matched=0 missing=()
     [[ -e "$src" && ! -L "$src" ]] || return 0
-    if [[ -e .git && "$src" == "$PWD"/codex/skills/* ]]; then
+    if [[ -e .git && ("$src" == "$PWD"/codex/skills/* || "$src" == "$PWD"/agy/skills/*) ]]; then
         git ls-files --error-unmatch -- "${src#"$PWD"/}/SKILL.md" > /dev/null 2>&1 || return 0
     fi
     if [[ -L "$dest" ]]; then
@@ -171,29 +155,30 @@ inspect_configs() {
 }
 
 inspect_tools() {
-    local cmd installer
-    for cmd in pixi uv brew cargo claude codex agy; do
-        need_cmd "$cmd" || continue
-        [[ "$cmd" != brew || "$OS" == Mac ]] || continue
-        [[ "$cmd" != cargo ]] || need_cmd rustup || continue
-        installer=$cmd
-        [[ "$cmd" != claude ]] || installer=claude-code
-        queue_cli "$cmd" env DOTFILES_UPDATE_ONLY=1 "./install_scripts/$installer.sh"
-    done
-    if [[ "$OS" == Mac ]] && ./install_scripts/warpd.sh --check-update; then
-        queue_cli warpd env NONINTERACTIVE="$NONINTERACTIVE" ./install_scripts/warpd.sh --update-only
+    local flags=()
+    if need_cmd pixi; then flags+=(--pixi --pixi-pkgs); fi
+    if need_cmd uv; then flags+=(--uv --python3); fi
+    if need_cmd cargo; then
+        if need_cmd rustup; then flags+=(--cargo); fi
+        flags+=(--cargo-pkgs)
     fi
+    if need_cmd gh; then flags+=(--gh-ext); fi
+    if need_cmd claude; then flags+=(--claude-code); fi
+    if need_cmd codex; then flags+=(--codex); fi
+    if need_cmd agy; then flags+=(--agy); fi
+    if [[ "$OS" == Mac ]]; then
+        if need_cmd brew; then flags+=(--brew --brew-pkgs); fi
+        if ./install_scripts/warpd.sh --check-update; then flags+=(--warpd); fi
+    fi
+    queue_installs "$config_tasks" "${flags[@]}"
 }
 
 run_update() {
     local config_tasks=""
-    export DOTFILES_DIR="$PWD"
-    export TOOLS="${TOOLS:-${WORKS:-$HOME/works}/tools}" BIN="${BIN:-${WORKS:-$HOME/works}/bin}"
-    export PATH="$PATH:$HOME/.local/bin:$BIN:${PIXI_HOME:-$TOOLS/pixi}/bin:${CARGO_HOME:-$HOME/.cargo}/bin"
+    export DOTFILES_DIR="$PWD" DOTFILES_UPDATE_ONLY=1 NONINTERACTIVE
     print_section "configurations"
     inspect_configs
     print_section "installed tools and packages"
     inspect_tools
-    inspect_packages
     run_tasks UPDATE "$FAIL_FAST"
 }

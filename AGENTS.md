@@ -28,17 +28,18 @@ Profile `5) update` requires an existing checkout or extracted ZIP and rejects
 component flags. Git checkouts run `git pull --ff-only` before loading
 `lib/update.sh`. The update uses the same targets as `link.sh` via
 `lib/links.sh`. It preserves unrecognized copies unless explicitly confirmed
-and skips plugin, MCP, developer and macOS setup. `lib/update_packages.sh`
-intersects managed lists with installed packages. Keep destructive sync and
-cleanup commands out of this path. CLI updates propagate failures to the final
-summary. Upgrading warpd requires a matching receipt under the local XDG
-state directory.
+and skips plugin, MCP, developer and macOS setup. Detect installed tools and
+pass their flags to the shared `queue_installs` in `lib/tasks.sh`. Keep package
+logic in each manager's `run.sh` for every profile. Homebrew and Pixi sync can
+remove unlisted packages and environments. CLI updates propagate failures to
+the final summary. Upgrading warpd requires a matching receipt under the local
+XDG state directory.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | bash
 ./setup.sh                                # from an existing checkout
 ./setup.sh --profile guest                # non-interactive via flags
-./setup.sh --profile update               # update existing components
+./setup.sh --profile update               # update installed tools and sync packages
 ```
 
 ### Parallel execution
@@ -122,6 +123,7 @@ Flags for package runners (`*/run.sh`):
 | `--codex`     | `codex/`             | `~/.codex/` (individual links, see below)            |
 | `--agy`       | `agy/settings.json`  | `~/.gemini/antigravity-cli/dotfiles.json`            |
 | `--agy`       | `agy/AGENTS.md`      | `~/.gemini/config/AGENTS.md` (if absent)             |
+| `--agy`       | `agy/skills/<name>/` | `~/.gemini/config/skills/<name>/` (if absent)        |
 | `--ssh`       | `ssh/config`         | `~/.ssh/config` (copy, not link)                     |
 
 ## Architecture
@@ -207,7 +209,8 @@ Flags for package runners (`*/run.sh`):
   Codex writes trust to the active profile, so never link `config.toml` or
   `dotfiles.config.toml` in the Codex home to the repository.
 - `setup.sh --agy` installs or updates Antigravity CLI. Run `link.sh --agy`
-  separately or select it in `--profile customize`. If Zsh starts with both the
+  separately or select it in `--profile customize`. Rerun `link.sh --agy` after
+  adding a skill under `agy/skills/<name>/SKILL.md`. If Zsh starts with both the
   CLI and shared settings available, its `agy` function passes `dotfiles.json`
   via `--settings` for sessions unless an explicit `--settings` is present.
   Keep `~/.gemini/antigravity-cli/settings.json` local because the CLI saves

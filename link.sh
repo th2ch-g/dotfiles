@@ -37,7 +37,7 @@ OPTIONS:
         --skhd              skhd dotfiles link
         --aerospace         aerospace dotfiles link
         --codex             link codex profile, instructions and skills
-        --agy               link Antigravity CLI settings and instructions
+        --agy               link Antigravity CLI settings, instructions and skills
         --claude            claude dotfiles link
         --ssh               ssh config file copy
         --bash              bash profile link (not recommend)
@@ -327,11 +327,11 @@ link_agy_file() {
         link_agent_file "$1" "$2"
         return
     fi
-    if [[ -L "$agy_instructions" && "$(readlink "$agy_instructions")" == "$PWD/codex/AGENTS.md" ]]; then
-        unlink "$agy_instructions"
+    if [[ "$2" == "$agy_instructions" && -L "$2" && "$(readlink "$2")" == "$PWD/codex/AGENTS.md" ]]; then
+        unlink "$2"
     fi
-    if [[ -e "$agy_instructions" || -L "$agy_instructions" ]]; then
-        print_info "Keeping existing Antigravity instructions"
+    if [[ -e "$2" || -L "$2" ]]; then
+        print_info "Keeping existing Antigravity file: $2"
     else
         create_link "$1" "$2"
     fi
@@ -341,7 +341,7 @@ if has_tool agy; then
         print_error "Keep Antigravity CLI runtime settings outside the repository"
         exit 1
     fi
-    mkdir -p "${agy_settings%/*}" "${agy_instructions%/*}"
+    mkdir -p "${agy_settings%/*}" "$agy_skills"
     each_target agy link_agy_file
 fi
 
