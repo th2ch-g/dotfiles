@@ -53,6 +53,7 @@ OS=""
 NONINTERACTIVE=0
 PROFILE=""
 JOBS=""
+FAIL_FAST=0
 CLONE_PROTO="" # https | ssh | zip ; empty when an existing checkout is reused
 REPO_DIR=""
 DO_SETURL_SSH=0
@@ -264,6 +265,8 @@ EXAMPLE:
 OPTIONS:
     -h, --help          print help
     -j, --jobs N        concurrent tasks (default: up to 4, 1 for serial)
+        --fail-fast     stop scheduling on the first task failure (default: continue)
+                        running tasks finish. Both modes return nonzero on failure
     -y, --yes           skip the final confirm (implies non-interactive)
         --profile <p>   profile: full | standard | guest | update
                         (customize is interactive-only; rejected without a tty)
@@ -397,6 +400,7 @@ parse_args() {
                 ;;
             -j*) set_jobs "${1#-j}" ;;
             --jobs=*) set_jobs "${1#*=}" ;;
+            --fail-fast) FAIL_FAST=1 ;;
             -y | --yes)
                 NONINTERACTIVE=1
                 ;;
@@ -798,7 +802,7 @@ run_steps() {
             print_warn "make not found, skipping 'make setup'"
         fi
     fi
-    run_tasks SETUP
+    run_tasks SETUP "$FAIL_FAST"
 }
 
 confirm_and_run() {

@@ -191,7 +191,8 @@ task_cleanup() {
 run_tasks() {
     local title=$1 total=${#task_ids[@]} i started=$SECONDS running=0 result=0
     local done_count=0 failed=0 skipped=0 live=0 drawn=0 frame=0 task_dir checkpoint=""
-    local rows cols resized=0 interactive_display=0 previous DOTFILES_CHECKPOINT=""
+    local rows cols resized=0 interactive_display=0 DOTFILES_CHECKPOINT=""
+    local fail_fast=${2:-1} launched
     local tools_dir=${TOOLS:-${WORKS:-$HOME/works}/tools}
     export PATH="$PATH:$HOME/.local/bin:${BIN:-${WORKS:-$HOME/works}/bin}:${PIXI_HOME:-$tools_dir/pixi}/bin:$HOME/.pixi/bin:${CARGO_HOME:-$tools_dir/rust/cargo}/bin:$HOME/.cargo/bin"
     if [[ "$OS" == Mac ]]; then export PATH="$PATH:/opt/homebrew/bin"; fi
@@ -212,7 +213,11 @@ run_tasks() {
     progress_init
     prepare_resume
     for i in "${!task_ids[@]}"; do
-        if [[ "${task_modes[i]}" == skip ]]; then
+        if [[ "${task_modes[i]}" == failed ]]; then
+            task_starts[i]=$SECONDS
+            task_finish "$i" "${task_args[task_offsets[i]]}"
+            continue
+        elif [[ "${task_modes[i]}" == skip ]]; then
             task_labels[i]+=" (Mac only)"
         elif resume_task "$i"; then
             task_modes[i]=skip
@@ -225,24 +230,27 @@ run_tasks() {
             progress_event "$i"
         fi
     done
-    while ((running || (result == 0 && done_count + skipped < total))); do
+    while :; do
         task_collect
-        previous=$done_count
-        if ((result == 0 && running < JOBS)); then
-            for i in "${!task_ids[@]}"; do
-                [[ "${task_states[i]}" == WAIT ]] || continue
-                task_ready "$i" || continue
-                if [[ "${task_modes[i]}" == terminal && "$running" -gt 0 ]]; then continue; fi
-                task_launch "$i"
-                if ((result || running >= JOBS)); then break; fi
-            done
-        fi
+        if ((done_count + failed + skipped == total)); then break; fi
+        launched=0
+        for i in "${!task_ids[@]}"; do
+            if ((running >= JOBS || (fail_fast && result))); then break; fi
+            [[ "${task_states[i]}" == WAIT ]] || continue
+            task_ready "$i" || continue
+            if [[ "${task_modes[i]}" == terminal && "$running" -gt 0 ]]; then continue; fi
+            task_launch "$i"
+            launched=1
+        done
         if ((running)); then
             progress_draw
             sleep 0.1
-        elif ((result == 0 && previous == done_count && done_count + skipped < total)); then
+        elif ((fail_fast && result)); then
+            break
+        elif ((! launched)); then
             print_error "unresolved task dependencies"
-            result=1
+            if ((result == 0)); then result=1; fi
+            break
         fi
     done
     progress_clear

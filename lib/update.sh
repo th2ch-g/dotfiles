@@ -18,8 +18,12 @@ queue_cli() {
 }
 
 update_failed() {
-    print_error "$1 failed"
-    return 1
+    local rc=$?
+    if ((FAIL_FAST)); then
+        print_error "$1 failed"
+        return "$rc"
+    fi
+    task_add "inspect:${#task_ids[@]}" "$1" "" failed "$rc"
 }
 
 known_copy() {
@@ -191,5 +195,5 @@ run_update() {
     print_section "installed tools and packages"
     inspect_tools
     inspect_packages
-    run_tasks UPDATE
+    run_tasks UPDATE "$FAIL_FAST"
 }

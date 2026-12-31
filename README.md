@@ -67,6 +67,7 @@ default, capped by the detected CPU count. Set a positive limit with `-j N`,
 
 ```shell
 ./setup.sh --profile standard -j 3
+./setup.sh --profile standard --fail-fast
 ./setup.sh --profile update --jobs=4
 ./link.sh --zsh --git --tmux -j2
 ./install.sh --pixi --pixi-pkgs --uv --python3 -j 1
@@ -79,8 +80,13 @@ Individual build tools may still use multiple threads.
 
 The terminal shows a live progress table and prints each completed task's
 output together. Set `NO_COLOR=1` or redirect output for plain logs.
-On failure, running tasks finish and pending tasks are skipped. Ctrl+C stops
-the workers.
+
+By default, `setup.sh` continues after task failures, including during updates.
+It reports all failed tasks and returns the first failure's exit code.
+With `--fail-fast`, it stops scheduling new tasks on the first failure and
+waits for running tasks to finish. Use `--fail-fast -j 1` to exit immediately
+on a task failure. Standalone `link.sh` and `install.sh` always stop scheduling
+on failure. Ctrl+C stops the workers.
 
 Run the same command again to resume an interrupted install or update. You can
 change `-j` between attempts. Completion markers under the XDG state directory
@@ -222,8 +228,9 @@ alone.
   update skips plugin setup, MCP registration, macOS defaults and cleanup.
 - Upgrading warpd requires sudo and a matching dotfiles receipt for an older
   version.
-- Component flags cannot be combined with `update`. A failed task stops new
-  work. The final summary lists failures and skipped tasks.
+- Component flags cannot be combined with `update`. If a package listing fails,
+  setup reports the failure and continues with other updates unless you pass
+  `--fail-fast`.
 
 ## Add release
 

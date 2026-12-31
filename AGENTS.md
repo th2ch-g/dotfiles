@@ -49,8 +49,10 @@ curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | ba
   dependencies explicit and use the terminal mode for privileged or
   interactive steps. Install workers enter through Zsh to load `.zshenv`.
   Updates serialize operations within each package manager.
-- The first nonzero task exit stops dispatch. Drain active workers and report
-  unstarted tasks. Preserve warning-only behavior in the component scripts.
+- `setup.sh` continues after task failures, including updates. Report failures
+  and return the first nonzero task exit code. With `--fail-fast` or standalone
+  `link.sh` and `install.sh`, stop dispatch on the first failure, drain active
+  workers and report unstarted tasks. Preserve warning-only behavior.
 - `lib/progress.sh` renders the live display. Group background output by task
   and clean up temporary logs on exit. `lib/resume.sh` tracks completed
   installs and updates in the XDG state directory until the run succeeds.
