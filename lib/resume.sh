@@ -11,7 +11,7 @@ prepare_resume() {
                 if [[ "$id" == install:* ]]; then echo "$id"; fi
             done | LC_ALL=C sort
             for file in install.sh install_scripts/*.sh lib/{tasks,resume,update,update_packages,utils}.sh \
-                */run.sh pixi/pixi-global.toml brew/Brewfile cargo/list.yaml python3/requirements.txt gh-ext/list.yaml; do
+                */run.sh macos/google-ime.swift pixi/pixi-global.toml brew/Brewfile cargo/list.yaml python3/requirements.txt gh-ext/list.yaml; do
                 if [[ -f "$file" ]]; then cksum "$file"; fi
             done
         } | cksum
@@ -42,7 +42,7 @@ resume_task() {
     [[ -n "$checkpoint" && -f "$checkpoint/done-${id//\//_}" ]] || return 1
     # Update detection has already checked the current installation.
     case "$id" in
-        cli:* | pkg:* | install:macos | install:iterm2) return 0 ;;
+        cli:* | pkg:* | install:macos | install:google-ime | install:iterm2) return 0 ;;
         install:claude-code) cmd=claude ;;
         install:llama-cpp)
             [[ -x "$HOME/.local/bin/llama" ]]

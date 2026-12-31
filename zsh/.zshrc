@@ -760,6 +760,24 @@ srvload() {
 $DEFER typeset -g ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 $DEFER unfunction source
 
+# Typeahead blocks zsh-defer. Finish untimed tasks before Zsh parses the first line.
+if (( $+functions[_zsh-defer-apply] )); then
+    autoload -Uz add-zle-hook-widget
+    _finish_deferred_startup() {
+        emulate -L zsh
+        local task opts
+        while [[ ${_zsh_defer_tasks[1]} == '0 '* ]]; do
+            task=${_zsh_defer_tasks[1]#0 }
+            opts=${task%% *}
+            # Skip precmd and prompt redraws while accepting input.
+            _zsh-defer-apply "${opts//[mpr]/} ${task#* }"
+            shift _zsh_defer_tasks
+        done
+    }
+    add-zle-hook-widget line-finish _finish_deferred_startup
+    zsh-defer -a add-zle-hook-widget -d line-finish _finish_deferred_startup
+fi
+
 if [ $DEBUG -eq 1 ]; then
     zprof
 fi

@@ -84,6 +84,7 @@ Flags for tool installers (`install_scripts/`):
 | `--brew`           | Homebrew (Mac only) |
 | `--cargo`          | Rust toolchain      |
 | `--warpd`          | warpd (Mac only)    |
+| `--google-ime`     | Google IME (Mac)    |
 | `--claude-code`    | claude-code         |
 | `--codex`          | codex               |
 | `--agy`            | Antigravity CLI     |
@@ -225,21 +226,20 @@ Flags for package runners (`*/run.sh`):
 - `claude/plugins/cache/` contains vendored plugin cache data; treat it as
   external snapshot data unless the task explicitly targets plugin cache
   updates.
-- `install.sh --macos` passes `--dockutil` to `macos/run.sh`, which
+- `install.sh --macos` passes `--dockutil --google-ime` to `macos/run.sh`, which
   **destructively rebuilds the Dock** (removes all items, then re-adds a
   fixed set: System Settings, Chrome, Slack, iTerm, Docker, XQuartz, Desktop,
   Downloads) when `dockutil` is installed; otherwise it warns and skips.
-- `brew/Brewfile` installs Google Japanese Input. `macos/run.sh --google-ime`
-  uses `defaults` to add the input method and
-  Hiragana mode without duplicating or replacing existing input sources.
-  macOS ignores those entries for a third-party IME (even after a reboot),
-  and `TISRegisterInputSource` / `TISEnableInputSource` return `noErr` but
-  leave the input method disabled too (verified on macOS 15.6), so it must
-  be added once in System Settings > Keyboard > Input Sources;
-  the script opens that pane when the IME is not enabled (or `swift` is
-  missing), and once enabled selects Hiragana as the current input source
-  via `swift` (Text Input Sources API). Any other `swift` failure (e.g. a
-  broken Command Line Tools install) only warns and does not open the pane.
+- `brew/Brewfile` installs Google Japanese Input. Both `setup.sh` and `install.sh`
+  accept `--google-ime` to enable it on its own. On macOS, `full` includes
+  `--google-ime` and `customize` recommends it. Run the helper only once,
+  after `--brew-pkgs` if selected. Use `swift macos/google-ime.swift` to check
+  the exit status directly.
+  On macOS 15.6, writing `AppleEnabledInputSources` does not enable the IME.
+  The helper adds Hiragana (Google) through System Settings using Accessibility
+  (Japanese or English UI), then selects and verifies it via the Text Input
+  Sources API. Already enabled sources skip the UI. Preserve existing sources
+  and keep IME failures warning-only in `macos/run.sh`.
 
 ### Install Scripts
 
@@ -267,7 +267,8 @@ Flags for package runners (`*/run.sh`):
   htop, vhs). Local LLM inference is **not** here — `llama.cpp` moved to
   `install_scripts/llama-cpp.sh` (see below) because a shared manifest cannot
   express a per-machine accelerator build pin.
-- `install_scripts/llama-cpp.sh` — pipes the upstream installer
+- `install_scripts/llama-cpp.sh` — opt in with `--llama-cpp`. It pipes the
+  upstream installer
   (`curl -fsSL https://llama.app/install.sh | sh`,
   source: `ggml-org/llama-install.sh`) which probes the machine
   (Metal / CUDA / ROCm / Vulkan / CPU) and installs a single unified binary at

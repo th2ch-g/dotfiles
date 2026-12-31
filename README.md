@@ -38,6 +38,8 @@ curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | ba
 - Profiles: `full` (everything for this machine), `standard` (core tools),
   `guest` (link-only), `customize` (toggle each component), or
   [`update`](#update) (existing components).
+- On macOS, `full` includes [`--google-ime`](macos/README.md#google-japanese-input)
+  and `customize` recommends it. Use `--llama-cpp` explicitly to install llama.cpp.
 - Prerequisites: missing `git` / `zsh` / `unzip` can be installed on the spot
   after a confirmation prompt (Linux: apt/dnf/pacman/zypper/apk via sudo;
   macOS: `xcode-select --install`).
@@ -104,7 +106,7 @@ cd ${HOME}/works && \
 git clone https://github.com/th2ch-g/dotfiles.git && \
 cd ./dotfiles && \
 ./link.sh --zsh && \
-./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --brew --brew-pkgs --warpd --claude-code --codex --agy --llama-cpp --python3 --gh-ext --iterm2 --macos && \
+./install.sh --pixi --pixi-pkgs --uv --cargo --cargo-pkgs --brew --brew-pkgs --warpd --claude-code --codex --agy --python3 --gh-ext --iterm2 --macos --google-ime && \
 ./link.sh --git --tmux --vim --neovim --ssh --aerospace && \
 git remote set-url origin git@github.com:th2ch-g/dotfiles.git && \
 make setup

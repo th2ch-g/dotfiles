@@ -307,7 +307,8 @@ OPTIONS:
         --opencode      opencode
         --python3       python packages
         --gh-ext        gh extensions
-        --macos         macOS settings (Mac only)
+        --macos         macOS settings including Google Japanese Input (Mac only)
+        --google-ime    enable and select Hiragana (Google) on macOS
         --iterm2        iTerm2 (Mac only)
         --password-store  password-store
         --llama-cpp     llama.cpp (llama)
@@ -443,7 +444,7 @@ parse_args() {
             # install.sh passthrough toggles
             --pixi | --pixi-pkgs | --uv | --brew | --brew-pkgs | --cargo | --cargo-pkgs | \
                 --warpd | --claude-code | --codex | --agy | --opencode | --python3 | --gh-ext | --macos | \
-                --iterm2 | --password-store | --llama-cpp)
+                --google-ime | --iterm2 | --password-store | --llama-cpp)
                 FLAG_INSTALL_FLAGS+=("$1")
                 HAVE_COMPONENT_FLAGS=1
                 ;;
@@ -674,12 +675,12 @@ build_full() {
         INSTALL_FLAGS=(
             --pixi --pixi-pkgs --uv --cargo --cargo-pkgs
             --brew --brew-pkgs --warpd --claude-code --codex --agy
-            --llama-cpp --python3 --gh-ext --iterm2 --macos
+            --python3 --gh-ext --iterm2 --macos --google-ime
         )
     else
         INSTALL_FLAGS=(
             --pixi --pixi-pkgs --uv --cargo --cargo-pkgs
-            --claude-code --codex --agy --llama-cpp --python3 --gh-ext
+            --claude-code --codex --agy --python3 --gh-ext
         )
     fi
     DO_SETURL_SSH=1
@@ -700,8 +701,7 @@ build_guest() {
     DO_MAKE_SETUP=0
 }
 
-# Interactive per-component toggles. Defaults mirror the standard profile;
-# Mac-only items are offered only on macOS.
+# Interactive per-component toggles.
 customize() {
     {
         printf '\n'
@@ -740,10 +740,13 @@ customize() {
         if ask_yn "install Homebrew + pkgs?" y; then INSTALL_FLAGS+=(--brew --brew-pkgs); fi
         if ask_yn "install warpd?" n; then INSTALL_FLAGS+=(--warpd); fi
         if ask_yn "configure iTerm2?" n; then INSTALL_FLAGS+=(--iterm2); fi
-        if ask_yn "configure macOS defaults?" n; then INSTALL_FLAGS+=(--macos); fi
+        if ask_yn "configure macOS defaults including Google Japanese Input?" n; then
+            INSTALL_FLAGS+=(--macos --google-ime)
+        elif ask_yn "enable Google Japanese Input only (--google-ime)?" y; then
+            INSTALL_FLAGS+=(--google-ime)
+        fi
     fi
     if ask_yn "install password-store?" n; then INSTALL_FLAGS+=(--password-store); fi
-    if ask_yn "install llama.cpp?" n; then INSTALL_FLAGS+=(--llama-cpp); fi
 }
 
 build_selection() {

@@ -70,68 +70,7 @@ defaults write NSGlobalDomain NSAutomaticPeriodSubstitutionEnabled -bool false
 
 # Google Japanese Input
 if [[ $google_ime_flag -eq 0 ]]; then
-    google_ime_sources=$(defaults read com.apple.HIToolbox AppleEnabledInputSources 2> /dev/null || true)
-    google_ime_sources=${google_ime_sources//[[:space:]]/}
-    google_ime_changed=0
-
-    has_google_ime_source() {
-        local kind=$1 mode=${2:-} remaining=$google_ime_sources entry
-        while [[ $remaining == *'{'* ]]; do
-            remaining=${remaining#*\{}
-            entry=${remaining%%\}*}
-            remaining=${remaining#*\}}
-            if [[ $entry == *'"BundleID"="com.google.inputmethod.Japanese";'* &&
-                $entry == *"InputSourceKind=\"$kind\";"* ]]; then
-                if [[ -z $mode || $entry == *"\"InputMode\"=\"$mode\";"* ]]; then
-                    return 0
-                fi
-            fi
-        done
-        return 1
-    }
-
-    if ! has_google_ime_source KeyboardInputMethod; then
-        defaults write com.apple.HIToolbox AppleEnabledInputSources -array-add \
-            '{ "Bundle ID" = "com.google.inputmethod.Japanese"; InputSourceKind = "Keyboard Input Method"; }'
-        google_ime_changed=1
-    fi
-
-    if ! has_google_ime_source InputMode com.apple.inputmethod.Japanese; then
-        defaults write com.apple.HIToolbox AppleEnabledInputSources -array-add \
-            '{ "Bundle ID" = "com.google.inputmethod.Japanese"; "Input Mode" = "com.apple.inputmethod.Japanese"; InputSourceKind = "Input Mode"; }'
-        google_ime_changed=1
-    fi
-    if [[ $google_ime_changed -eq 1 ]]; then
-        print_info "Google Japanese Input (Hiragana) added to input source preferences."
-    fi
-
-    # macOS does not enable a third-party input method from defaults alone; it
-    # must be added once in System Settings. Select it when it is enabled.
-    # Exit 3 means the input source is not enabled; any other failure (e.g. a
-    # swift compile error) must not be reported as a missing input source.
-    google_ime_status=3
-    if need_cmd swift; then
-        google_ime_status=0
-        swift - << 'EOF' || google_ime_status=$?
-import Carbon
-let props = [kTISPropertyInputSourceID as String: "com.google.inputmethod.Japanese.base"] as CFDictionary
-guard let list = TISCreateInputSourceList(props, false)?.takeRetainedValue() as? [TISInputSource],
-    let source = list.first else { exit(3) }
-guard TISSelectInputSource(source) == noErr else { exit(4) }
-EOF
-    fi
-    case $google_ime_status in
-        0)
-            print_info "Google Japanese Input (Hiragana) selected as the current input source."
-            ;;
-        3)
-            print_warn "Add Google Japanese Input (Hiragana) in System Settings > Keyboard > Input Sources > Edit..., then re-run with --google-ime to select it."
-            open "x-apple.systempreferences:com.apple.Keyboard-Settings.extension"
-            ;;
-        *)
-            print_warn "Could not select Google Japanese Input via swift (exit $google_ime_status); select it from the input menu instead."
-            ;;
-    esac
+    "$(dirname "$0")/../install_scripts/google-ime.sh"
 fi
 
 # banner

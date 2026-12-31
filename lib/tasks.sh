@@ -91,13 +91,14 @@ queue_components() {
                 needs+=" install:brew"
                 mode=terminal
                 ;;
-            macos | iterm2)
+            macos | google-ime | iterm2)
+                if [[ "$tool" == google-ime && " ${INSTALL_FLAGS[*]} " == *" --macos "* ]]; then continue; fi
                 needs+=" install:brew-pkgs"
                 mode=terminal
                 ;;
         esac
         if [[ "$OS" != Mac ]]; then
-            case "$tool" in brew | brew-pkgs | macos | iterm2 | warpd) mode=skip ;; esac
+            case "$tool" in brew | brew-pkgs | macos | google-ime | iterm2 | warpd) mode=skip ;; esac
         fi
         task_add "install:$tool" "install $tool" "$needs" "$mode" env DOTFILES_WORKER=1 ./install.sh "$flag"
     done

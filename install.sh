@@ -48,7 +48,8 @@ OPTIONS:
         --llama-cpp     install llama.cpp (llama)
         --python3       install python packages
         --gh-ext        install gh extensions
-        --macos         configure macOS settings (Mac only)
+        --macos         configure macOS settings including Google Japanese Input (Mac only)
+        --google-ime    enable and select Hiragana (Google) on macOS
         --iterm2        configure iTerm2 (Mac only)
 '
 
@@ -80,7 +81,7 @@ while [[ $# -gt 0 ]]; do
         --jobs=*) set_jobs "${1#*=}" ;;
         --pixi | --pixi-pkgs | --uv | --brew | --brew-pkgs | --cargo | --cargo-pkgs | \
             --warpd | --claude-code | --codex | --agy | --opencode | --python3 | --gh-ext | \
-            --macos | --iterm2 | --password-store | --llama-cpp)
+            --macos | --google-ime | --iterm2 | --password-store | --llama-cpp)
             INSTALL_FLAGS+=("$1")
             ;;
         --) break ;;
@@ -109,7 +110,7 @@ case "$tool" in
     python3 | gh-ext | iterm2) cd "$tool" ;;
     macos)
         cd macos
-        exec ./run.sh --dockutil
+        exec ./run.sh --dockutil --google-ime
         ;;
     *)
         cd "$TOOLS"
