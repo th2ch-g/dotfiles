@@ -1,3 +1,11 @@
+**/.git
+claude/**
+!claude/.gitignore
+!claude/CLAUDE.md
+!claude/settings.json
+!claude/statusline.sh
+!claude/skills/auto-orchestra/SKILL.md
+!claude/skills/scp/SKILL.md
 zsh/*
 !zsh/.zshenv
 !zsh/.zshrc
