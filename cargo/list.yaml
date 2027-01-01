@@ -9,61 +9,29 @@
 #   - url: <git-url> + bin: <pkg>    -> cargo install --git <url> <pkg>
 #   - url: <git-url> + feature: <f>  -> cargo install --git <url> --features <f>
 packages:
-  - crate: cargo-fuzz
-    desc: Command line helpers for fuzzing
-  - crate: cargo-license
-    desc: Cargo subcommand to see license of dependencies
-  - crate: cargo-tarpaulin
-    desc: A code coverage tool for Rust projects
   - crate: cfonts
     desc: Sexy fonts for the console
-  - crate: code2prompt
-    desc: A CLI tool to convert your codebase into a single LLM prompt with source tree, prompt templating, and token counting.
-  - crate: flamegraph
-    desc: Easy flamegraphs for Rust projects and everything else, without Perl or pipes <3
   - url: https://github.com/001TMF/ProteinView.git
-    bin: fetch
+    feature: fetch
     desc: Terminal protein structure viewer — interactive 3D visualization of PDB/mmCIF structures with cartoon ribbons, braille rendering, and Sixel/Kitty graphics
-  - url: https://github.com/RivoLink/leaf
-    desc: Terminal Markdown previewer — GUI-like experience.
-  - url: https://github.com/erweixin/RaTeX
-    bin: ratex-pdf
-    feature: cli
   - url: https://github.com/imsnif/bandwhich.git
     desc: Terminal bandwidth utilization tool
-  - url: https://github.com/itsjunetime/tdf.git
-    desc: A tui-based PDF viewer
   - url: https://github.com/junhoyeo/tokscale.git
     desc: A CLI tool for tracking token usage from OpenCode, Claude Code, OpenClaw (Clawdbot/Moltbot), Pi, Codex, Gemini, Cursor, AmpCode, Factory Droid, Kimi, and more! • Global Leaderboard + 2D/3D Contributions Graph
-  - url: https://github.com/mogura-rs/mdtraj-rs
-    desc: Implementation of MDTraj in Rust
-  - url: https://github.com/mogura-rs/mmterm-rs
-    desc: Rust implementation of https://github.com/jgreener64/mmterm
-  - url: https://github.com/nooscraft/tokuin
-    desc: CLI tool – estimates LLM tokens/costs and runs provider-aware load tests for OpenAI, Anthropic, OpenRouter, or custom endpoints.
   - url: https://github.com/pamburus/termframe.git
     desc: Terminal output SVG screenshot tool
-  - url: https://github.com/sib-swiss/termal.git
-    desc: "Termal: a fast and interactive terminal-based viewer for multiple sequence alignments"
   - url: https://github.com/th2ch-g/kanban.git
     bin: kanban
     desc: Super useless tool that displays your message on "top(1)/nvtop/nvitop" using parallel process
   - url: https://github.com/tsaitoh/concal.git
     bin: concal
     desc: Contribution calendar for local repository
-  - url: https://github.com/zmactep/patinae
-    bin: patinae
-    desc: Molecular viewer formerly known as PyMOL-RS
   # - crate: nono-cli
   #   desc: Secure, kernel-enforced sandbox CLI and SDKs for AI agents. Capability-based isolation with secure key management, atomic rollback, cryptographic immutable audit chain of provenance. Run your agents in a zero-trust environment.
   - crate: nviwatch
     desc: "NviWatch: A blazingly fast rust based TUI for managing and monitoring NVIDIA GPU processes"
   - crate: pastel
     desc: A command-line tool to generate, analyze, convert and manipulate colors
-  - crate: presenterm
-    desc: A markdown terminal slideshow tool
-  - crate: prs-cli
-    desc: A secure, fast & convenient password manager CLI using GPG and git to sync.
   - crate: r-matrix
     desc: rust port of cmatrix
   - crate: silicon
@@ -176,39 +144,71 @@ packages:
   #   desc: A new way to see and navigate directory trees
   # - crate: cargo-chef
   #   desc: A cargo-subcommand to speed up Rust Docker builds using Docker layer caching.
+  # - crate: cargo-fuzz
+  #   desc: Command line helpers for fuzzing
+  # - crate: cargo-license
+  #   desc: Cargo subcommand to see license of dependencies
   # - crate: cargo-make
   #   desc: Rust task runner and build tool.
+  # - crate: cargo-tarpaulin
+  #   desc: A code coverage tool for Rust projects
+  # - crate: code2prompt
+  #   desc: A CLI tool to convert your codebase into a single LLM prompt with source tree, prompt templating, and token counting.
   # - crate: fcp
   #   desc: A significantly faster alternative to the classic Unix cp(1) command, copying large files and directories in a fraction of the time.
+  # - crate: flamegraph
+  #   desc: Easy flamegraphs for Rust projects and everything else, without Perl or pipes <3
   # - url: https://github.com/astral-sh/uv
   #   bin: uv
   #   desc: An extremely fast Python package and project manager, written in Rust.
+  # - url: https://github.com/erweixin/RaTeX
+  #   bin: ratex-pdf
+  #   feature: cli
   # - url: https://github.com/Fierthraix/2048-rs.git
   #   bin: game_2048
   #   desc: An implementation of 2048 using ncurses in Rust
   # - url: https://github.com/giacomo-b/rust-stakeholder.git
   #   bin: rust-stakeholder
   #   desc: Generate impressive-looking terminal output to look busy when stakeholders walk by
+  # - url: https://github.com/itsjunetime/tdf.git
+  #   desc: A tui-based PDF viewer
+  # - url: https://github.com/mogura-rs/mdtraj-rs
+  #   desc: Implementation of MDTraj in Rust
+  # - url: https://github.com/mogura-rs/mmterm-rs
+  #   desc: Rust implementation of https://github.com/jgreener64/mmterm
+  # - url: https://github.com/nooscraft/tokuin
+  #   desc: CLI tool – estimates LLM tokens/costs and runs provider-aware load tests for OpenAI, Anthropic, OpenRouter, or custom endpoints.
   # - url: https://github.com/openai/codex.git
   #   bin: codex-cli
   #   desc: Lightweight coding agent that runs in your terminal
   # - url: https://github.com/prefix-dev/pixi.git
   #   bin: pixi
   #   desc: Package management made easy
+  # - url: https://github.com/RivoLink/leaf
+  #   desc: Terminal Markdown previewer — GUI-like experience.
   # - url: https://github.com/rtk-ai/rtk
   #   desc: CLI proxy that reduces LLM token consumption by 60-90% on common dev commands. Single Rust binary, zero dependencies
+  # - url: https://github.com/sib-swiss/termal.git
+  #   desc: "Termal: a fast and interactive terminal-based viewer for multiple sequence alignments"
   # - url: https://github.com/sioodmy/todo.git
   #   bin: todo
   #   desc: Simple todo cli program written in rust
   # - url: https://github.com/th2ch-g/parrot-rs.git
   #   bin: parrot
   #   desc: Party Parrot implemented by Rust
+  # - url: https://github.com/zmactep/patinae
+  #   bin: patinae
+  #   desc: Molecular viewer formerly known as PyMOL-RS
   # - crate: loop-rs
   #   desc: UNIX's missing `loop` command
   # - crate: monolith
   #   desc: CLI tool and library for saving complete web pages as a single HTML file
   # - crate: parsync
   #   desc: Parallel rsync-like pull sync over SSH with resume
+  # - crate: presenterm
+  #   desc: A markdown terminal slideshow tool
+  # - crate: prs-cli
+  #   desc: A secure, fast & convenient password manager CLI using GPG and git to sync.
   # - crate: rustpython
   #   desc: A Python Interpreter written in Rust
   # - crate: sheldon
