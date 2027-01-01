@@ -257,7 +257,7 @@ USAGE:
 EXAMPLE:
     ./setup.sh                                   fully interactive
     ./setup.sh --profile guest                   non-interactive profile
-    ./setup.sh --profile update                  update installed tools and sync packages
+    ./setup.sh --profile update                  update installed tools and active package lists
     ./setup.sh --profile full --fetch ssh --yes  no prompts at all
     ./setup.sh --dir ~/dev/dotfiles              pre-seed dir, still interactive
     ./setup.sh --zsh --git --pixi --uv --yes     pick components directly (manual)
@@ -272,6 +272,7 @@ OPTIONS:
                         (customize is interactive-only; rejected without a tty)
                         update requires an existing checkout or extracted ZIP,
                         pulls Git with --ff-only and accepts no component toggles
+                        syncs a full package list only if a listed item is installed
                         Pixi and Homebrew sync can remove unlisted items
         --fetch <m>     fetch method: https | ssh | zip (default https)
         --dir <path>    install directory (default ~/works/dotfiles)
@@ -656,7 +657,7 @@ choose_profile() {
         printf '  2) standard   core tools (pixi, uv, cargo, claude-code, ...)\n'
         printf '  3) guest      link-only (zsh, vim, tmux, nvim)\n'
         printf '  4) customize  toggle each component\n'
-        printf '  5) update     update existing configurations and tools, sync packages\n'
+        printf '  5) update     update existing configurations and tools, sync active package lists\n'
     } > "$TTY"
     prompt_read ans "> "
     case "$ans" in
@@ -852,6 +853,7 @@ update_existing() {
     else
         print_info "using local files (no Git checkout)"
     fi
+    print_info "Sync a full package list only when at least one listed item is installed."
     warn_package_cleanup
     if [[ "$NONINTERACTIVE" -eq 0 ]] && ! ask_yn "proceed?" y; then
         print_info "aborted"

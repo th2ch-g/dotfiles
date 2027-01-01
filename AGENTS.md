@@ -29,11 +29,12 @@ component flags. Git checkouts run `git pull --ff-only` before loading
 `lib/update.sh`. The update uses the same targets as `link.sh` via
 `lib/links.sh`. It preserves unrecognized copies unless explicitly confirmed
 and skips plugin, MCP, developer and macOS setup. Detect installed tools and
-pass their flags to the shared `queue_installs` in `lib/tasks.sh`. Keep package
-logic in each manager's `run.sh` for every profile. Homebrew and Pixi sync can
-remove unlisted packages and environments. CLI updates propagate failures to
-the final summary. Upgrading warpd requires a matching receipt under the local
-XDG state directory.
+pass their flags to the shared `queue_installs` in `lib/tasks.sh`. Each package
+runner checks for at least one installed entry with `--check-update` before
+the update profile selects its full list. Keep package logic in each manager's
+`run.sh`. Homebrew and Pixi sync can remove unlisted packages and environments.
+CLI updates propagate failures to the final summary. Upgrading warpd requires
+a matching receipt under the local XDG state directory.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | bash
@@ -57,6 +58,8 @@ curl -fsSL https://raw.githubusercontent.com/th2ch-g/dotfiles/main/setup.sh | ba
 - `lib/progress.sh` renders the live display. Group background output by task
   and clean up temporary logs on exit. `lib/resume.sh` tracks completed
   installs and updates in the XDG state directory until the run succeeds.
+  For `update`, expire all task and package markers 72 hours after the
+  initial start. Retries do not extend the deadline.
 
 ### `link.sh` — Dotfiles linker
 

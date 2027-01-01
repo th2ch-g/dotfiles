@@ -21,16 +21,6 @@ set -uo pipefail
 
 source "${DOTFILES_DIR:-$(cd "$(dirname "$0")/.." && pwd)}/lib/utils.sh"
 
-rustup self update
-rustup update
-
-# Prefer the pixi-managed binary; bootstrap standalone Cargo installs.
-if ! need_cmd cargo-binstall; then
-    cargo install --locked cargo-binstall
-fi
-
-failed=()
-
 item_installed() {
     if [[ -z "${inventory+x}" ]]; then
         inventory=$(cargo install --list) || inventory=""
@@ -45,6 +35,27 @@ item_installed() {
         }
         END {exit !ok}' <<< "$inventory"
 }
+
+check_package() {
+    local bin=$3
+    if item_installed "${2:-$1}"; then exit 0; fi
+}
+
+if [[ "${1:-}" == --check-update ]]; then
+    inventory=$(cargo install --list --offline) || exit 2
+    each_cargo_package list.yaml check_package || exit 2
+    exit 1
+fi
+
+rustup self update
+rustup update
+
+# Prefer the pixi-managed binary; bootstrap standalone Cargo installs.
+if ! need_cmd cargo-binstall; then
+    cargo install --locked cargo-binstall
+fi
+
+failed=()
 
 install_package() {
     local crate=$1 url=$2 bin=$3 feature=$4

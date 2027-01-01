@@ -94,6 +94,10 @@ are keyed by checkout, selection and installer inputs. Cargo and uv also track
 individual package installs. Links are checked again. A successful run clears
 its markers so the next run checks for updates as usual.
 
+An interrupted `update` can resume for 72 hours from its initial start.
+Retries do not extend this window. At 72 hours or later, the next update
+reruns all eligible tasks, including individual Cargo and uv packages.
+
 ### For me
 
 <details>
@@ -224,10 +228,10 @@ alone.
   Other files require individual confirmation and are kept in non-interactive
   runs. New files and skills for Codex and Antigravity follow the detected
   installation method.
-- Installed CLIs and package managers select the same `install.sh` components
-  as other profiles. Each manager runs its usual `run.sh` on the full list,
-  including missing entries. Cargo and uv install listed tools. GitHub CLI
-  installs listed extensions and upgrades all installed extensions.
+- Installed CLIs update independently of their package lists. For Cargo, uv,
+  Pixi, Homebrew and GitHub CLI extensions, at least one active list entry
+  must already be installed. A match selects the entire list, including
+  missing entries. GitHub CLI also upgrades all installed extensions.
 - **Sync can remove local packages without prompting.** [Pixi](pixi/README.md)
   prunes global environments outside its manifest. On macOS,
   [Homebrew](brew/README.md) removes packages outside the Brewfile.

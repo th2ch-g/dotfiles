@@ -3,7 +3,8 @@
 Global CLI tools managed declaratively via `pixi-global.toml`.
 
 `run.sh` links the manifest into `$PIXI_HOME/manifests/` and runs
-`pixi global sync`.
+`pixi global sync`. The `update` profile selects the entire manifest when at
+least one listed environment is installed.
 
 ```bash
 ./run.sh

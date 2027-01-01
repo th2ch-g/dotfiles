@@ -1,4 +1,20 @@
 # shellcheck disable=SC2154
+clear_resume_markers() {
+    rm -f "$1"/done-* "$1"/item-* "$1/started"
+}
+
+prepare_update_resume() {
+    local dir=$1 now started=""
+    now=$(date +%s) || return 1
+    if [[ -f "$dir/started" && ! -L "$dir/started" ]]; then
+        started=$(< "$dir/started") || return 1
+    fi
+    if [[ "$started" =~ ^[1-9][0-9]{0,10}$ ]] && ((now >= started && now - started < 72 * 3600)); then
+        return 0
+    fi
+    clear_resume_markers "$dir" && printf '%s\n' "$now" > "$dir/started"
+}
+
 # State is scoped to one checkout, selection and set of installer inputs.
 prepare_resume() {
     local id file key dir
@@ -19,6 +35,10 @@ prepare_resume() {
     dir="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/resume-${key%% *}"
     if [[ -L "$dir" ]] || ! (umask 077 && mkdir -p "$dir"); then
         print_warn "resume state unavailable"
+        return
+    fi
+    if [[ "$title" == UPDATE ]] && ! prepare_update_resume "$dir"; then
+        print_warn "update resume state unavailable"
         return
     fi
     checkpoint=$dir
@@ -71,6 +91,6 @@ save_task() {
 
 clear_resume() {
     [[ -n "$checkpoint" ]] || return 0
-    rm -f "$checkpoint"/done-* "$checkpoint"/item-*
+    clear_resume_markers "$checkpoint"
     rmdir "$checkpoint" 2> /dev/null || true
 }

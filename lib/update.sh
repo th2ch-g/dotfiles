@@ -154,31 +154,60 @@ inspect_configs() {
     done
 }
 
+select_packages() {
+    local flag=$1 status
+    if DOTFILES_WORKER=check ./install.sh "$flag"; then
+        flags+=("$flag")
+    else
+        status=$?
+        if [[ "$status" == 1 ]]; then
+            print_info "skipping $flag (no listed packages installed)"
+        else
+            print_error "could not check installed packages for $flag"
+            if [[ "$check_status" == 0 ]]; then check_status=$status; fi
+            if [[ "$FAIL_FAST" == 1 ]]; then return "$status"; fi
+        fi
+    fi
+}
+
 inspect_tools() {
     local flags=()
-    if need_cmd pixi; then flags+=(--pixi --pixi-pkgs); fi
-    if need_cmd uv; then flags+=(--uv --python3); fi
+    if need_cmd pixi; then
+        flags+=(--pixi)
+        select_packages --pixi-pkgs
+    fi
+    if need_cmd uv; then
+        flags+=(--uv)
+        select_packages --python3
+    fi
     if need_cmd cargo; then
         if need_cmd rustup; then flags+=(--cargo); fi
-        flags+=(--cargo-pkgs)
+        select_packages --cargo-pkgs
     fi
-    if need_cmd gh; then flags+=(--gh-ext); fi
+    if need_cmd gh; then select_packages --gh-ext; fi
     if need_cmd claude; then flags+=(--claude-code); fi
     if need_cmd codex; then flags+=(--codex); fi
     if need_cmd agy; then flags+=(--agy); fi
     if [[ "$OS" == Mac ]]; then
-        if need_cmd brew; then flags+=(--brew --brew-pkgs); fi
+        if need_cmd brew; then
+            flags+=(--brew)
+            select_packages --brew-pkgs
+        fi
         if ./install_scripts/warpd.sh --check-update; then flags+=(--warpd); fi
     fi
     queue_installs "$config_tasks" "${flags[@]}"
 }
 
 run_update() {
-    local config_tasks=""
+    local config_tasks="" check_status=0
     export DOTFILES_DIR="$PWD" DOTFILES_UPDATE_ONLY=1 NONINTERACTIVE
     print_section "configurations"
     inspect_configs
     print_section "installed tools and packages"
     inspect_tools
     run_tasks UPDATE "$FAIL_FAST"
+    if [[ "$check_status" != 0 ]]; then
+        print_error "Update incomplete. Some package lists could not be checked."
+        return "$check_status"
+    fi
 }

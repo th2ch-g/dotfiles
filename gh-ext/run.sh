@@ -8,26 +8,30 @@ if ! need_cmd gh; then
     exit 1
 fi
 
-# Snapshot installed extensions once, then match each list entry against that
-# string. Capturing up front (instead of piping `gh extension list` per line)
-# avoids the SIGPIPE that `grep -q` raises by closing the pipe early, and keeps
-# gh off the loop's stdin. `install` errors out on an already-present extension
-# (which would abort under `set -e`), so skip those and let `upgrade --all`
-# refresh them below.
-installed=$(gh extension list)
+if ! installed=$(gh extension list 2>&1); then
+    if [[ "${1:-}" == --check-update && "$installed" == *"gh auth login"* &&
+        ! -d "${XDG_DATA_HOME:-$HOME/.local/share}/gh/extensions" ]]; then
+        exit 1
+    fi
+    print_error "$installed"
+    exit 2
+fi
 
 while IFS= read -r line; do
     # Skip comments (header + disabled entries); read OWNER/REPO from "- repo:".
     [[ "$line" =~ ^[[:space:]]*# ]] && continue
     [[ "$line" =~ ^[[:space:]]*-[[:space:]]+repo:[[:space:]]+([^[:space:]]+) ]] || continue
     ext="${BASH_REMATCH[1]}"
-    print_step "$ext"
-    if grep -qF "$ext" <<< "$installed"; then
+    if awk -v repo="$ext" '{for (i=1; i<=NF; i++) if ($i == repo) found=1} END {exit !found}' <<< "$installed"; then
+        if [[ "${1:-}" == --check-update ]]; then exit 0; fi
         print_info "$ext already installed, skipping"
-    else
-        gh extension install "$ext" < /dev/null
+    elif [[ "${1:-}" != --check-update ]]; then
+        print_step "$ext"
+        gh extension install "$ext" < /dev/null || exit $?
     fi
-done < list.yaml
+done < list.yaml || exit 2
+
+if [[ "${1:-}" == --check-update ]]; then exit 1; fi
 
 # Upgrade all installed extensions to their latest release.
 gh extension upgrade --all || true

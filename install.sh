@@ -92,7 +92,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 detect_os
-if [[ "${DOTFILES_WORKER:-}" != 1 ]]; then
+worker=${DOTFILES_WORKER:-}
+if [[ "$worker" != 1 && "$worker" != check ]]; then
     print_info "detected $OS ($(uname -m))"
     source ./lib/tasks.sh
     queue_components
@@ -101,8 +102,17 @@ if [[ "${DOTFILES_WORKER:-}" != 1 ]]; then
 fi
 unset DOTFILES_WORKER
 
-mkdir -p "$MISC" "$TOOLS" "$OTHERS" "$BIN" "$SHARE" "$MNT" "$KEEP"
 tool=${INSTALL_FLAGS[0]#--}
+if [[ "${DOTFILES_UPDATE_ONLY:-}" == 1 && "$tool" == cargo* &&
+    "$(command -v cargo)" == "$HOME/.cargo/bin/cargo" ]]; then
+    if [[ ! -d "${CARGO_HOME:-}" ]]; then export CARGO_HOME="$HOME/.cargo"; fi
+    if [[ ! -d "${RUSTUP_HOME:-}" ]]; then export RUSTUP_HOME="$HOME/.rustup"; fi
+fi
+if [[ "$worker" == check ]]; then
+    cd "${tool%-pkgs}" || exit 2
+    exec ./run.sh --check-update
+fi
+mkdir -p "$MISC" "$TOOLS" "$OTHERS" "$BIN" "$SHARE" "$MNT" "$KEEP"
 case "$tool" in
     pixi-pkgs | brew-pkgs | cargo-pkgs) cd "${tool%-pkgs}" ;;
     python3 | gh-ext | iterm2) cd "$tool" ;;
